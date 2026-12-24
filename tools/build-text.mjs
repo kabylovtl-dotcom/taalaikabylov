@@ -4,6 +4,7 @@
    Скрипт меняет только то, что стоит между метками <!--build:...--> в text.html. */
 import fs from "node:fs";
 import vm from "node:vm";
+import crypto from "node:crypto";
 
 const root = new URL("..", import.meta.url).pathname;
 const ctx = { window: {}, location: { search: "", hash: "" }, navigator: { language: "en" } };
@@ -44,5 +45,10 @@ const put = (name, content) => {
 };
 put("stops", "\n" + html);
 put("credit", esc(S.CREDIT[lang] || ""));
-fs.writeFileSync(file, page);
+
+/* номер версии в адресах скриптов: после обновления браузер берёт новые файлы, а не старые из памяти */
+const ver = crypto.createHash("sha1").update(["data.js", "js/terrain.js", "js/terrain-worker.js", "js/ui.js", "js/world.js"].map(f => fs.readFileSync(root + f, "utf8")).join("")).digest("hex").slice(0, 8);
+const stamp = s => s.replace(/src="(data\.js|js\/[\w-]+\.js)(\?v=\w+)?"/g, `src="$1?v=${ver}"`);
+fs.writeFileSync(file, stamp(page));
+fs.writeFileSync(root + "index.html", stamp(fs.readFileSync(root + "index.html", "utf8")));
 console.log("text.html: " + S.ITEMS.length + " items written");

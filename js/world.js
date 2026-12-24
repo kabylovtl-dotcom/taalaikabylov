@@ -53,9 +53,10 @@ let PXR=SHOT?1:Math.min(DPR,TIERS[tier].prMax,MOBILE?1:1.25);
 
 /* the terrain grid is computed off the main thread */
 const GRID=MOBILE?140:200;
-const groundP=new Promise(res=>{ try{ const w=new Worker('js/terrain-worker.js'); w.onmessage=e=>{ res(e.data); w.terminate(); }; w.onerror=()=>res(TR.build(GRID)); w.postMessage({N:GRID}); }catch(e){ res(TR.build(GRID)); } });
+const VER=new URL(import.meta.url).search;      /* ?v=... from index.html: the workers get the same version */
+const groundP=new Promise(res=>{ try{ const w=new Worker('js/terrain-worker.js'+VER); w.onmessage=e=>{ res(e.data); w.terminate(); }; w.onerror=()=>res(TR.build(GRID)); w.postMessage({N:GRID}); }catch(e){ res(TR.build(GRID)); } });
 /* surface textures: three more workers, one per part, so none of them holds the others up */
-const noiseJobs=['wood','snow','small'].map(part=>new Promise(res=>{ try{ const w=new Worker('js/terrain-worker.js'); w.onmessage=e=>{ res(e.data); w.terminate(); }; w.onerror=()=>res(TR.textures(part)); w.postMessage({tex:part}); }catch(e){ res(TR.textures(part)); } }));
+const noiseJobs=['wood','snow','small'].map(part=>new Promise(res=>{ try{ const w=new Worker('js/terrain-worker.js'+VER); w.onmessage=e=>{ res(e.data); w.terminate(); }; w.onerror=()=>res(TR.textures(part)); w.postMessage({tex:part}); }catch(e){ res(TR.textures(part)); } }));
 
 let renderer;
 try{ renderer=new THREE.WebGLRenderer({canvas,antialias:!POST,powerPreference:'high-performance',preserveDrawingBuffer:SHOT}); }
