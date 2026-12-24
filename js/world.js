@@ -5,7 +5,7 @@
    Метры, Y вверх. Север это -Z (вверх по склону), юг это +Z (долина).
    Зоны (X,Z): A мастерская 12 x 7.5 в (0,0): общий стол, фузор, полка,
    доска, верстак; B угол разговоров; H кресло у печки; C юрта (-17,-1);
-   D круг (-2.5,-13) за мастерской; E труба (17.2,3.6), сам WASYS на настиле у фузора; F подъёмник (11,-17);
+   D круг (-2.5,-13) за мастерской; WASYS на настиле у фузора; F подъёмник (11,-17);
    G развилка (2,34).
    Сцена: небо, рельеф (одна сетка, считается в воркере), статика слита
    по материалу ВНУТРИ каждой зоны (deck, table, fusor, shelf, study,
@@ -435,7 +435,7 @@ const trailT=(()=>{ const [c,g]=cv(1024,1024); g.fillStyle='#fff'; g.fillRect(0,
   for(const k in PATHS){ const p=sample(PATHS[k],.8); soft(w=>{ g.lineWidth=w; g.beginPath(); p.forEach((q,i)=>{ const X=toPx(q.x), Y=toPx(q.z); if(i) g.lineTo(X,Y); else g.moveTo(X,Y); }); g.stroke(); }); }
   const blob=(x,z,r)=>{ for(const [k,a] of [[1.25,.06],[1,.09],[.75,.12]]){ g.fillStyle=`rgba(150,164,198,${a})`; g.beginPath(); g.arc(toPx(x),toPx(z),r*k*6.4,0,2*PI); g.fill(); } };
   for(let i=0;i<26;i++){ const a=i/26*2*PI; blob(Math.cos(a)*6.9,Math.sin(a)*4.6,1.5); }
-  blob(ZONE.circle[0],ZONE.circle[1],4.2); blob(-13.3,-1,2.2); blob(9.6,-15.4,3); blob(2,34,2.4); blob(15.6,4,1.7);
+  blob(ZONE.circle[0],ZONE.circle[1],4.2); blob(-13.3,-1,2.2); blob(9.6,-15.4,3); blob(2,34,2.4);
   return tex(c,true,false); })();
 const poolT=(()=>{ const [c,g]=cv(1024,1024); g.fillStyle='#000'; g.fillRect(0,0,1024,1024);
   const pool=(x,z,r,a)=>{ const X=toPx(x), Y=toPx(z), R=r*6.4, gr=g.createRadialGradient(X,Y,0,X,Y,R); gr.addColorStop(0,`rgba(255,176,98,${a})`); gr.addColorStop(.35,`rgba(255,160,80,${a*.42})`); gr.addColorStop(1,'rgba(255,150,70,0)'); g.fillStyle=gr; g.fillRect(X-R,Y-R,2*R,2*R); };
@@ -999,16 +999,7 @@ await flush('yurt',false); await pause('circle',.74);
   pop(); }
 
 await flush('circle',false); await pause('pipe',.79);
-/* ---------------- E: WASYS outfall ---------------- */
-{ const [px,pz]=ZONE.pipe, my=H(px+2.3,pz)+.72, cc=0x8b8d8a;
-  put('paint',new THREE.CylinderGeometry(.5,.5,3,28,1,true),px+.3,my,pz,cc,{rz:PI/2}); put('paint',new THREE.CylinderGeometry(.42,.42,3,28,1,true),px+.3,my,pz,0x3a3b3c,{rz:PI/2});
-  put('paint',new THREE.RingGeometry(.42,.5,28),px+1.8,my,pz,0x9a9c99,{ry:PI/2}); put('paint',new THREE.CircleGeometry(.42,20),px+.1,my,pz,0x040506,{ry:PI/2});
-  bx('paint',.25,1.3,.7,px+1.3,my-.25,pz-.86,0x7d7f7c,{ry:.25}); bx('paint',.25,1.3,.7,px+1.3,my-.25,pz+.86,0x7d7f7c,{ry:-.25}); bx('paint',.28,.3,2.3,px+1.25,my+.62,pz,0x7d7f7c);
-  sp('snow',1,px+1.15,my+.78,pz,0xe9eef8,{sx:.3,sy:.09,sz:1.2});
-  const gx=z=>21+.15*z, wp=[[px+1.6,my-.4,pz,.4],[px+2.0,my-.44,pz,.4]]; { const cl=curveOf([[px+2.5,pz+.1],[px+3.4,pz+1.0],[gx(7),7],[gx(11),11],[gx(17),17],[gx(25),25],[gx(36),36],[gx(50),50]]).getSpacedPoints(70); cl.forEach((q,i)=>wp.push([q.x,H(q.x,q.z)+.04,q.z,.4+.5*i/70])); }
-  ribbon('water',wp,0x243247); ribbon('paint',[[px+1.82,my-.38,pz,.4],[px+1.95,my-.75,pz,.5],[px+2.1,H(px+2.1,pz)+.05,pz,.55]],0x0c121c); }
-
-await flush('pipe',false); await pause('slope',.84);
+await pause('slope',.84);
 /* ---------------- F: the slope, the lift, Shumkar ---------------- */
 const LIFT={};
 { const S=new V3(ZONE.lift[0],0,ZONE.lift[1]), Tp=new V3(30,0,-150), d=Tp.clone().sub(S).normalize(), l=new V3(-d.z,0,d.x), phi=-Math.atan2(l.z,l.x);
@@ -1054,14 +1045,12 @@ function walk(pts,kind,o={}){ const c=curveOf(pts), L=c.getLength(), stride=(o.s
 /* Taalai walks every trail; almost everywhere someone walks beside him */
 walk(PATHS.yurt,'T',{side:-.28}); walk(PATHS.yurt,'O',{side:.3,size:.95}); walk(PATHS.yurt,'T',{side:.05,back:true}); for(let i=0;i<7;i++) walk(PATHS.yurt,'K',{side:rr(-.9,.9),size:rr(.6,.72),stride:.5,back:i%2===0});
 walk(PATHS.circle,'T',{side:-.3}); walk(PATHS.circle,'O',{side:.25}); walk(PATHS.circle,'O',{side:.6,size:.9,back:true}); walk(PATHS.circle,'K',{side:-.7,size:.82,back:true});
-walk(PATHS.pipe,'T',{side:-.1}); walk(PATHS.pipe,'T',{side:.3,back:true});
 walk(PATHS.lift,'T',{side:-.25}); walk(PATHS.lift,'O',{side:.28,size:1.02}); walk(PATHS.lift,'K',{side:.65,size:.8}); walk(PATHS.lift,'T',{side:.0,back:true});
 walk(PATHS.fork,'T',{side:-.22}); walk(PATHS.fork,'O',{side:.3,t1:.8});
 walk([[2,34],[2.2,40],[2.5,48],[2.6,58],[2.4,70]],'T',{fade:true});            /* past the signpost, straight on */
 { const [yx,yz]=ZONE.yurt; for(let i=0;i<70;i++){ const a=rr(-1.2,1.2), r=rr(3.5,6.2); PR.K.push({x:yx+Math.cos(a)*r,z:yz+Math.sin(a)*r,yaw:rr(0,6.3),s:rr(.6,.72),a:1}); }
   const [cx,cz]=ZONE.circle; for(let i=0;i<110;i++){ const a=rr(0,6.3), r=rr(.6,3.9), k=rng(); PR[k<.3?'T':k<.85?'O':'K'].push({x:cx+Math.cos(a)*r,z:cz+Math.sin(a)*r,yaw:rr(0,6.3),s:k<.85?rr(.88,1.05):.8,a:1}); }
-  for(let i=0;i<40;i++){ const a=rr(0,6.3), r=rr(.3,2.4), k=rng(); PR[k<.5?'T':k<.8?'O':'K'].push({x:9.4+Math.cos(a)*r,z:-14.2+Math.sin(a)*r,yaw:rr(0,6.3),s:k<.8?1:.8,a:1}); }
-  for(let i=0;i<14;i++) PR.T.push({x:ZONE.pipe[0]+rr(-1.2,.9),z:ZONE.pipe[1]+rr(.8,2.6),yaw:rr(0,6.3),s:1,a:1}); }
+  for(let i=0;i<40;i++){ const a=rr(0,6.3), r=rr(.3,2.4), k=rng(); PR[k<.5?'T':k<.8?'O':'K'].push({x:9.4+Math.cos(a)*r,z:-14.2+Math.sin(a)*r,yaw:rr(0,6.3),s:k<.8?1:.8,a:1}); } }
 /* snowy prints on the deck: every trail ends at the shared table; a smaller pair goes to the low chair */
 for(const [a,b] of [[[-5.9,.4],[-3.6,-.1]],[[5.9,1],[1.7,-.2]],[[-3.2,3.6],[-2.2,.9]],[[3.2,-3.6],[1.2,-1.6]],[[.6,3.6],[-.2,1.3]]]){ walk([a,[(a[0]+b[0])/2+rr(-.2,.2),(a[1]+b[1])/2],b],'T',{deck:true,fade:true}); walk([a,[(a[0]+b[0])/2+.3,(a[1]+b[1])/2+.2],b],'O',{deck:true,fade:true,side:.3,size:.95}); }
 walk([[.9,3.6],[2.6,3.3],[3.9,3.0]],'O',{deck:true,size:.8,stride:.6}); walk([[.7,3.6],[1.6,3.2],[2.3,2.9]],'T',{deck:true,side:-.25});
