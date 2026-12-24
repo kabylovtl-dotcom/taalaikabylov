@@ -5,7 +5,7 @@
    Метры, Y вверх. Север это -Z (вверх по склону), юг это +Z (долина).
    Зоны (X,Z): A мастерская 12 x 7.5 в (0,0): общий стол, фузор, полка,
    доска, верстак; B угол разговоров; H кресло у печки; C юрта (-17,-1);
-   D круг (-11,13.5); E труба WASYS (17.2,3.6); F подъёмник (11,-17);
+   D круг (-2.5,-13) за мастерской; E труба (17.2,3.6), сам WASYS на настиле у фузора; F подъёмник (11,-17);
    G развилка (2,34).
    Сцена: небо, рельеф (одна сетка, считается в воркере), статика слита
    по материалу ВНУТРИ каждой зоны (deck, table, fusor, shelf, study,
@@ -424,6 +424,8 @@ REG.overview={cam:new V3(12,deckY+4.6,27),look:new V3(0,deckY+2.6,-1)};
 const LANT=[];
 for(const k in PATHS){ const c=curveOf(PATHS[k]), L=c.getLength(), n=Math.floor(L/7); for(let i=1;i<=n;i++){ const t=i*7/L; if(t>.98) continue; const p=c.getPointAt(t), tg=c.getTangentAt(t), s=i%2?1:-1; LANT.push([p.x-tg.z*s*1.15,p.z+tg.x*s*1.15]); } }
 
+LANT.push([1.6,-10.4]);      /* one more by the debate benches */
+
 /* trail map (snow gets darker and smoother where people walk) and baked light pools:
    lanterns, the yurt door, the signpost. These replace real lights. */
 const toPx=v=>(v/160+.5)*1024;
@@ -722,7 +724,6 @@ push(-5.25,0,.3,PI/2);
     tb('paint',[[.16,.03,.05],[.13,.06,.1],[.15,.1,.12]],.003,0xb3261e,{seg:6}); tb('paint',[[.19,.03,.04],[.2,.07,.09]],.003,0x2a4f9a,{seg:4});
     push(-.23,0,.17,-2.0); bx('paint',.34,.26,.02,.17,.135,0,mc); bx('paint',.24,.16,.022,.17,.14,0,0x15171a); pop();
   pop();
-  bx('paint',.46,.012,.3,-1.02,.22,.47,0xcfcabd,{rx:1.25,ry:.2});
   /* the transformer that came out of it */
   /* the high-voltage supply: a grey box with a black tube and red lamps */
   push(-.18,T,-.24,.1); bx('paint',.24,.05,.12,0,.025,0,0xbfc2c6); cy('paint',.03,.03,.18,0,.08,-.01,0x141416,{rz:PI/2,seg:16}); for(const x of [-.06,-.02]) sp('ember',.006,x,.051,.045,0xff3b30,{seg:8,seg2:6}); cy('paint',.012,.012,.008,.06,.054,.04,0x222222,{seg:10}); pop();
@@ -777,6 +778,35 @@ push(-5.25,0,.3,PI/2);
 const FUS=W(.25,.7625+.19,-.05);
 pop();
 
+/* WASYS */
+let LEDW;
+{
+  /* the device itself, on a crate at the corner of the deck, its hose in a bucket: a clear container with an Arduino, a small pump and the chamber the sample is pumped into */
+  push(-4.95,0,2.35,.95);
+    bx('wood',.5,.34,.36,0,.17,0,tint(WD.pale)); bx('paint',.46,.008,.3,0,.344,0,0x9aa0a8); bx('clear',.46,.2,.3,0,.448,0,0xdfe8f0);
+    for(const [x,z] of [[-.23,-.15],[.23,-.15],[-.23,.15],[.23,.15]]) bx('paint',.008,.2,.008,x,.448,z,0xcfd6dc);
+    /* Arduino */
+    bx('paint',.11,.005,.08,-.14,.351,.03,0x0f6b75); bx('paint',.085,.01,.006,-.135,.359,.066,0x111214); bx('paint',.085,.01,.006,-.135,.359,-.006,0x111214);
+    bx('metal',.02,.014,.018,-.188,.361,.048,0xc9c9c9); bx('paint',.016,.012,.016,-.188,.36,.008,0x15171a); bx('paint',.05,.006,.012,-.125,.357,.03,0x15171a);
+    /* pump and its wires */
+    bx('paint',.075,.008,.06,.02,.352,-.005,0x33363c); cy('paint',.03,.03,.035,.02,.386,.02,0x2f3338,{rx:PI/2}); cy('metal',.024,.024,.06,.02,.386,-.03,0x8a8f98,{rx:PI/2});
+    tb('paint',[[-.095,.36,.0],[-.05,.395,-.03],[.0,.39,-.058]],.002,0xb3261e,{seg:6}); tb('paint',[[-.095,.36,.012],[-.045,.385,-.02],[.04,.39,-.058]],.002,0x111111,{seg:6});
+    /* sample chamber, half full */
+    cy('clear',.05,.05,.15,.15,.425,0,0xdfe8f0,{seg:24}); cy('water',.046,.046,.07,.15,.386,0,0x3a4a5e,{seg:20}); cy('paint',.052,.052,.012,.15,.506,0,0x2a4f9a,{seg:24});
+    tb('gloss',[[.02,.386,.04],[.05,.45,.07],[.11,.53,.04],[.15,.512,0]],.004,0xe8e2d2);
+    tb('gloss',[[.035,.4,.03],[.1,.47,.09],[.2,.42,.11],[.27,.36,.12],[.45,.4,.17],[.62,.32,.24],[.674,.1,.255]],.004,0xe8e2d2);
+    push(.674,0,.255); cy('metal',.13,.1,.24,0,.12,0,0x8d9298,{seg:24,open:true}); cy('metal',.1,.1,.006,0,.004,0,0x8d9298,{seg:24}); cy('water',.118,.118,.004,0,.16,0,0x3a4a5e,{seg:24}); tr('metal',.13,.005,0,.24,0,0xaab0b6,{rx:PI/2,seg:24}); pop();
+    LEDW=W(-.105,.357,.05); anchor('wasys',0,.06,.185,0,0,.16);
+  pop();
+  /* cooler bag of sample tubes; the tag on the lid still has a blank */
+  push(-5.45,0,2.95,.95);
+    bx('fabric',.42,.26,.28,0,.13,0,0x3d566e); bx('paint',.38,.01,.24,0,.262,0,0x14171b);
+    push(0,.26,-.14,0,-1.15); bx('fabric',.42,.04,.28,0,.02,-.14,0x3d566e); qd('print',.2,.1,UA.tag,.02,.0415,-.14,{rx:-PI/2}); pop();
+    for(let i=0;i<10;i++){ const x=-.14+(i%5)*.07, z=-.035+Math.floor(i/5)*.07; cy('clear',.011,.011,.09,x,.275,z,0xdfe8f0); cy('paint',.0125,.0125,.016,x,.328,z,0x2a4f9a); cy('paper',.0116,.0116,.03,x,.29,z,0xf2efe6,{open:true}); }
+    tb('fabric',[[-.21,.2,0],[-.3,.36,0],[0,.5,.05],[.3,.36,0],[.21,.2,0]],.012,0x23292f);
+  pop();
+  reg('wasys',{cam:[-3.45,1.4,3.45],look:[-4.85,.4,2.35],m:[-4.95,1.05,2.35],box:[-4.95,.4,2.45,1.7,1,1.5]});
+}
 await flush('fusor',true); await pause('workshop',.48);
 /* 3: the salvage shelf */
 push(-4.3,0,-3.25);
@@ -964,44 +994,18 @@ await flush('yurt',false); await pause('circle',.74);
   /* MUN country placards leaning by a bench, text unreadable */
   push(3.05,0,1.2,-.9); bx('wood',.5,.3,.34,0,.15,0,tint(WD.pale)); for(let i=0;i<5;i++){ push(-.15+i*.07,.3,.02+i*.012,rr(-.1,.1),-.28); bx('paint',.3,.11,.005,0,.055,0,0xf4f2ec); qd('print',.29,.1,UA.plac,0,.055,.003); pop(); } pop();
   anchor('circle',0,1.085,.06,0,-PI/2+.2,.16);
-  reg('circle',{cam:[5.2,3.1,5.6],look:[0,.4,0],m:[0,1.7,0],box:[0,.6,0,5.8,1.3,4.6]});
+  reg('circle',{cam:[-5.2,3.0,5.4],look:[0,.4,0],m:[0,1.7,0],box:[0,.6,0,5.8,1.3,4.6]});
   pop(); }
 
 await flush('circle',false); await pause('pipe',.79);
 /* ---------------- E: WASYS outfall ---------------- */
-let LEDW;
 { const [px,pz]=ZONE.pipe, my=H(px+2.3,pz)+.72, cc=0x8b8d8a;
   put('paint',new THREE.CylinderGeometry(.5,.5,3,28,1,true),px+.3,my,pz,cc,{rz:PI/2}); put('paint',new THREE.CylinderGeometry(.42,.42,3,28,1,true),px+.3,my,pz,0x3a3b3c,{rz:PI/2});
   put('paint',new THREE.RingGeometry(.42,.5,28),px+1.8,my,pz,0x9a9c99,{ry:PI/2}); put('paint',new THREE.CircleGeometry(.42,20),px+.1,my,pz,0x040506,{ry:PI/2});
   bx('paint',.25,1.3,.7,px+1.3,my-.25,pz-.86,0x7d7f7c,{ry:.25}); bx('paint',.25,1.3,.7,px+1.3,my-.25,pz+.86,0x7d7f7c,{ry:-.25}); bx('paint',.28,.3,2.3,px+1.25,my+.62,pz,0x7d7f7c);
   sp('snow',1,px+1.15,my+.78,pz,0xe9eef8,{sx:.3,sy:.09,sz:1.2});
   const gx=z=>21+.15*z, wp=[[px+1.6,my-.4,pz,.4],[px+2.0,my-.44,pz,.4]]; { const cl=curveOf([[px+2.5,pz+.1],[px+3.4,pz+1.0],[gx(7),7],[gx(11),11],[gx(17),17],[gx(25),25],[gx(36),36],[gx(50),50]]).getSpacedPoints(70); cl.forEach((q,i)=>wp.push([q.x,H(q.x,q.z)+.04,q.z,.4+.5*i/70])); }
-  ribbon('water',wp,0x243247); ribbon('paint',[[px+1.82,my-.38,pz,.4],[px+1.95,my-.75,pz,.5],[px+2.1,H(px+2.1,pz)+.05,pz,.55]],0x0c121c);
-  /* the device itself, on a crate by the water: a clear container with an Arduino, a small pump and the chamber the sample is pumped into */
-  const bxx=px+2.35, bz=pz+1.15, by=H(bxx,bz); push(bxx,by,bz,.47);
-    bx('wood',.5,.34,.36,0,.17,0,tint(WD.pale)); bx('paint',.46,.008,.3,0,.344,0,0x9aa0a8); bx('clear',.46,.2,.3,0,.448,0,0xdfe8f0);
-    for(const [x,z] of [[-.23,-.15],[.23,-.15],[-.23,.15],[.23,.15]]) bx('paint',.008,.2,.008,x,.448,z,0xcfd6dc);
-    /* Arduino */
-    bx('paint',.11,.005,.08,-.14,.351,.03,0x0f6b75); bx('paint',.085,.01,.006,-.135,.359,.066,0x111214); bx('paint',.085,.01,.006,-.135,.359,-.006,0x111214);
-    bx('metal',.02,.014,.018,-.188,.361,.048,0xc9c9c9); bx('paint',.016,.012,.016,-.188,.36,.008,0x15171a); bx('paint',.05,.006,.012,-.125,.357,.03,0x15171a);
-    /* pump and its wires */
-    bx('paint',.075,.008,.06,.02,.352,-.005,0x33363c); cy('paint',.03,.03,.035,.02,.386,.02,0x2f3338,{rx:PI/2}); cy('metal',.024,.024,.06,.02,.386,-.03,0x8a8f98,{rx:PI/2});
-    tb('paint',[[-.095,.36,.0],[-.05,.395,-.03],[.0,.39,-.058]],.002,0xb3261e,{seg:6}); tb('paint',[[-.095,.36,.012],[-.045,.385,-.02],[.04,.39,-.058]],.002,0x111111,{seg:6});
-    /* sample chamber, half full */
-    cy('clear',.05,.05,.15,.15,.425,0,0xdfe8f0,{seg:24}); cy('water',.046,.046,.07,.15,.386,0,0x3a4a5e,{seg:20}); cy('paint',.052,.052,.012,.15,.506,0,0x2a4f9a,{seg:24});
-    tb('gloss',[[.02,.386,.04],[.05,.45,.07],[.11,.53,.04],[.15,.512,0]],.004,0xe8e2d2);
-    tb('gloss',[[.035,.4,.03],[.1,.47,.09],[.2,.42,.11],[.262,.26,.08],[.5,.04,.0],[.9,-.02,-.1]],.004,0xe8e2d2);
-    LEDW=W(-.105,.357,.05); anchor('wasys',0,.06,.185,0,0,.16);
-  pop();
-  /* cooler bag of sample tubes; the tag on the lid still has a blank */
-  const cxx=px+1.55, czz=pz+1.7, cyy=H(cxx,czz); push(cxx,cyy,czz,.35);
-    bx('fabric',.42,.26,.28,0,.13,0,0x3d566e); bx('paint',.38,.01,.24,0,.262,0,0x14171b);
-    push(0,.26,-.14,0,-1.15); bx('fabric',.42,.04,.28,0,.02,-.14,0x3d566e); qd('print',.2,.1,UA.tag,.02,.0415,-.14,{rx:-PI/2}); pop();
-    for(let i=0;i<10;i++){ const x=-.14+(i%5)*.07, z=-.035+Math.floor(i/5)*.07; cy('clear',.011,.011,.09,x,.275,z,0xdfe8f0); cy('paint',.0125,.0125,.016,x,.328,z,0x2a4f9a); cy('paper',.0116,.0116,.03,x,.29,z,0xf2efe6,{open:true}); }
-    tb('fabric',[[-.21,.2,0],[-.3,.36,0],[0,.5,.05],[.3,.36,0],[.21,.2,0]],.012,0x23292f);
-  pop();
-  const gy=H(px,pz);
-  REG.wasys={cam:new V3(bxx+.95,by+1.25,bz+1.75),look:new V3(bxx,by+.4,bz),m:new V3(bxx,by+.75,bz),boxC:new V3(px+1.7,gy+.3,pz+1.0),boxS:new V3(3.6,2.4,3.2)}; }
+  ribbon('water',wp,0x243247); ribbon('paint',[[px+1.82,my-.38,pz,.4],[px+1.95,my-.75,pz,.5],[px+2.1,H(px+2.1,pz)+.05,pz,.55]],0x0c121c); }
 
 await flush('pipe',false); await pause('slope',.84);
 /* ---------------- F: the slope, the lift, Shumkar ---------------- */

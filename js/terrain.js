@@ -13,11 +13,11 @@ function vnoise(x,y){ var xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi, 
 function fbm(x,y,oct){ var a=.5,f=1,s=0,n=0; for(var i=0;i<(oct||4);i++){ s+=a*vnoise(x*f+i*13.7,y*f-i*7.3); n+=a; a*=.5; f*=2; } return s/n; }
 function ridged(x,y,oct){ var a=.5,f=1,s=0,n=0; for(var i=0;i<(oct||5);i++){ var v=1-Math.abs(vnoise(x*f+17.3+i*31,y*f-9.1+i*17)*2-1); s+=a*v*v; n+=a; a*=.5; f*=2.03; } return s/n; }
 
-var ZONE={ yurt:[-17,-1], circle:[-11,13.5], pipe:[17.2,3.6], lift:[11,-17], fork:[2,34] };
+var ZONE={ yurt:[-17,-1], circle:[-2.5,-13], pipe:[17.2,3.6], lift:[11,-17], fork:[2,34] };
 var PATHS={
   yurt:[[-6.6,.4],[-9.5,.1],[-12,-.6],[-13.6,-1]],
   pipe:[[6.6,1],[9.5,1.6],[12.5,2.6],[15.4,3.9]],
-  circle:[[-3.2,4.4],[-5,7],[-7.3,9.8],[-9,11.4]],
+  circle:[[2.8,-4.5],[1.2,-6.4],[-.5,-8.3],[-1.4,-9.6]],
   lift:[[3.2,-4.4],[4.5,-8],[6.8,-12.3],[9.2,-15.2]],
   fork:[[.6,4.4],[.9,10],[1.6,18],[2,26],[2,33]],
   road:[[2,34.5],[2.2,40],[2.5,48],[2.6,58],[2.4,70]]      /* past the sign there is only one road */

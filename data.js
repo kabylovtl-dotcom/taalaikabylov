@@ -102,7 +102,7 @@ var TEXT={
    overview:["A workshop without walls",["Drag to look around, tap anything, or just hit Next."]],
    table:["The table",["Everything starts here. Usually in pieces."]],
    detective:["Digital Detective",["A game. One night. One phone. One person who answered.","Two classes have played it. The voice in the opening is my mother's."]],
-   badges:["Two badges",["Tokyo, September 2026. A workshop at the foreign ministry, on stopping extremist groups from recruiting online.","Samarkand, April 2026. A forum on drugs. The box by the pipe started there."],
+   badges:["Two badges",["Tokyo, September 2026. A workshop at the foreign ministry, on stopping extremist groups from recruiting online.","Samarkand, April 2026. A forum on drugs. WASYS started there."],
      [["Tokyo, on the site of Japan's foreign ministry","https://www.mofa.go.jp/fp/is_sc/pagewe_000001_00433.html"],["The forum in Samarkand","https://samarkand.dfca.uz/"]]],
    wasys:["WASYS",["A clear box, an ESP32 and a tiny pump. Made to sample sewage by district, to see where drug prevention is needed.","It is assembled. Getting into a sewer officially is the hard part. Still looking for a lab, too."]],
    fusor:["Fusor",["Built with Arafat. The transformer came from a dead microwave.","No neutrons yet."]],
