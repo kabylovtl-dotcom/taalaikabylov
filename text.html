@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Taalai Kabylov: A workshop without walls (text version)</title>
-<meta name="description" content="The text version: twelve stops on a slope in Kyrgyzstan, half spring and half winter: what I have been building and who it was for.">
+<meta name="description" content="The text version: twelve chapters on a slope in Kyrgyzstan, half spring and half winter: what I have been building and who it was for.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Taalai Kabylov: A workshop without walls">
-<meta property="og:description" content="Twelve stops on a slope in Kyrgyzstan, half spring and half winter: what I have been building, and who it was for.">
+<meta property="og:description" content="Twelve chapters on a slope in Kyrgyzstan, half spring and half winter: what I have been building, and who it was for.">
 <meta property="og:image" content="https://taalaikabylov.xyz/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://taalaikabylov.xyz/text.html">
@@ -17,104 +17,102 @@
 {"@context":"https://schema.org","@type":"Person","name":"Taalai Kabylov","url":"https://taalaikabylov.xyz/","description":"Student engineer from Kyrgyzstan who builds things for people: a game about online recruitment, a sewage sampler for drug prevention, a home-made IEC fusor, an AR science lab for schools, a ski-slope safety app.","homeLocation":{"@type":"Country","name":"Kyrgyzstan"}}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500&family=Prata&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500&family=Prata&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500&family=Prata&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
-  /* layout: one quiet reading column, numbered stops, photos as archive prints. Dark and calm, next to the bright 3D world. */
+  /* layout: one quiet reading column, numbered chapters, photos as archive prints. No scripts: everything is already in this file. */
   color-scheme: dark;
   --dusk:#0d1222;
   --ink:#eceef6;
-  --ink-dim:#a4a9bd;
-  --lamp:#f0b06a;
+  --ink-dim:#b3b7c9;
+  --lamp:#f5b973;
   --paper:#efeadf;
-  --line:rgba(236,238,246,.16);
+  --line:rgba(236,238,246,.2);
+  --edge:rgba(236,238,246,.5);
   --display:"Prata","Cormorant Garamond",Georgia,"Times New Roman",serif;
   --body:"Golos Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--dusk);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55}
-main{max-width:40rem;margin:0 auto;padding:28px 20px 80px}
-header{display:flex;flex-direction:column;gap:10px;padding-bottom:28px;border-bottom:1px solid var(--line)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
-a{color:var(--lamp)}
-.lnk{font-size:14px}
-.lnk a{color:var(--ink-dim)}
-.top a,.top button{min-height:44px;display:inline-flex;align-items:center}
-.top button{min-width:44px;justify-content:center;border:1px solid var(--line);border-radius:22px;background:none;color:var(--ink-dim);font:500 12px var(--body);letter-spacing:.08em;cursor:pointer}
-h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,8vw,52px);line-height:1.05;margin:14px 0 0;text-wrap:balance}
-.tag{font-family:var(--display);color:var(--lamp);font-size:20px;margin:0}
-.own{margin:8px 0 0}
-section{padding:30px 0;border-bottom:1px solid var(--line)}
-.num{font-size:12px;letter-spacing:.14em;color:var(--lamp);font-variant-numeric:tabular-nums}
-h2{font-family:var(--display);font-weight:400;font-size:26px;line-height:1.2;margin:4px 0 10px;text-wrap:balance}
-h3{font-family:var(--display);font-weight:400;font-size:19px;margin:22px 0 6px}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--dusk);color:var(--ink);font-family:var(--body);font-size:1.0625rem;line-height:1.55}
+main{max-width:42rem;margin:0 auto;padding:28px 20px 60px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+a{color:var(--lamp);text-underline-offset:3px}
+header{display:flex;flex-direction:column;gap:10px;padding-bottom:22px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(2.125rem,8vw,3.25rem);line-height:1.05;margin:8px 0 0;text-wrap:balance}
+.tag{font-family:var(--display);color:var(--lamp);font-size:1.25rem;margin:0}
+.own{margin:6px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.top a,.end a{min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--edge);color:var(--ink);font-size:1rem;line-height:1.2;text-decoration:none;display:inline-flex;align-items:center}
+.top a:first-child,.end a:last-child{background:var(--lamp);border-color:var(--lamp);color:#1b1408;font-weight:500}
+.top a:hover,.end a:hover{text-decoration:underline}
+nav{border-top:1px solid var(--line);padding:18px 0 8px}
+nav h2{margin-top:0}
+.quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;max-width:none}
+.quick span{font-size:.9375rem;color:var(--ink-dim);margin-right:4px}
+.quick a{min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--lamp);font-size:1rem;line-height:1.2;text-decoration:none;display:inline-flex;align-items:center}
+nav ol,nav ul{list-style:none;margin:0;padding:0}
+nav ul{padding-left:2.4em}
+nav li a{display:grid;grid-template-columns:2.4em auto minmax(0,1fr);gap:0 10px;align-items:baseline;min-height:44px;padding:9px 0;color:var(--ink);text-decoration:none;line-height:1.35}
+nav ul a{grid-template-columns:3.2em auto minmax(0,1fr)}
+nav li a:hover b{text-decoration:underline;text-underline-offset:3px}
+nav li span{color:var(--lamp);font-size:.9375rem;font-variant-numeric:tabular-nums}
+nav li b{font-weight:500}
+nav li small{font-size:.9375rem;color:var(--ink-dim)}
+@media (max-width:460px){nav li small{grid-column:2/-1}}
+section{padding:30px 0 22px;border-top:1px solid var(--line)}
+.extra{margin-top:20px;padding-left:18px;border-left:2px solid var(--line)}
+.num{font-size:.875rem;color:var(--lamp);font-variant-numeric:tabular-nums;margin:0}
+h2{font-family:var(--display);font-weight:400;font-size:1.625rem;line-height:1.2;margin:4px 0 10px;text-wrap:balance}
+h2[id],h3[id]{scroll-margin-top:44px}
+h3{font-family:var(--display);font-weight:400;font-size:1.25rem;line-height:1.25;margin:2px 0 8px}
 p{margin:0 0 .6em;max-width:65ch}
-figure{margin:16px 0 14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-figure img,figure video{display:block;max-width:100%;height:auto;border:6px solid var(--paper);box-shadow:0 3px 14px rgba(0,0,0,.45);background:#2a2d3a}
-figcaption{font-size:12px;letter-spacing:.1em;font-variant-caps:all-small-caps;color:var(--ink-dim)}
-footer{padding-top:24px;font-size:13px;color:var(--ink-dim)}
-:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+.note{font-size:.9375rem;color:var(--ink-dim)}
+.lnk a,.go a{display:inline-block;padding:6px 0}
+.lnk{margin-top:-.4em}
+.go{font-size:.9375rem;margin:.2em 0 0}
+.figs{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:14px 0 16px}
+figure{margin:0;flex:0 1 auto;max-width:100%}
+figure.tall{width:min(80vw,300px)}
+figure a{display:block}
+figure img,figure video{display:block;width:100%;height:auto;border:6px solid var(--paper);box-shadow:0 3px 14px rgba(0,0,0,.45);background:#2a2d3a}
+figcaption{margin-top:6px;font-size:.875rem;color:var(--ink-dim)}
+footer{border-top:1px solid var(--line);padding-top:22px}
+.end{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+footer p{font-size:.9375rem;color:var(--ink-dim)}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+@media print{body{background:#fff;color:#000}nav,.go,.top,.end{display:none}}
 </style>
 </head>
 <body>
-<main>
+<main id="top">
   <header>
-    <div class="top"><a id="to3d" href="index.html">Open the 3D world</a></div>
-    <h1 id="name">Taalai Kabylov</h1>
-    <p class="tag" id="tag">A workshop without walls</p>
-    <p class="own" id="own" hidden></p>
+    <h1>Taalai Kabylov</h1>
+    <p class="tag">A workshop without walls</p>
+    <p class="own"><!--build:intro-->I build things in Kyrgyzstan, from a phone game two classes have played to a physics lab that fits on a desk.<!--/build:intro--></p>
+    <div class="top"><a href="./">Explore in 3D</a><a href="#contents">Contents</a></div>
   </header>
-  <div id="stops"><!--build:stops-->
-<section><div class="num">01 / 12</div><h2 id="table">The table</h2><figure><img loading="lazy" decoding="async" alt="Me at a workbench pointing at the steel fusor chamber, parts spread across the table" sizes="(min-width:680px) 600px, 92vw" srcset="photos/table-1-800.jpg 800w, photos/table-1.jpg 1600w" src="photos/table-1.jpg"></figure><p>Everything starts here. Usually in pieces.</p></section>
-<section><div class="num">02 / 12</div><h2 id="detective">Digital Detective</h2><figure><img loading="lazy" decoding="async" alt="A phone lock screen at 00:13. A message from Timur: Saw your drawing. Really cool. Did you draw it yourself?" sizes="(min-width:680px) 600px, 92vw" srcset="photos/detective-1-800.jpg 800w, photos/detective-1.jpg 1600w" src="photos/detective-1.jpg"></figure><figure><img loading="lazy" decoding="async" alt="The chat with Timur in the game, with four possible answers. One of them is Stay silent" sizes="(min-width:680px) 600px, 92vw" srcset="photos/detective-2-800.jpg 800w, photos/detective-2.jpg 1600w" src="photos/detective-2.jpg"></figure><p>A game. One night. One phone. One person who answered.</p><p>Two classes have played it. The voice in the opening is my mother's.</p></section>
-<section><div class="num">03 / 12</div><h2 id="badges">Two badges</h2><figure><img loading="lazy" decoding="async" alt="Me at the workshop table behind a nameplate, Kyrgyz Republic, next to two small Kyrgyz flags" sizes="(min-width:680px) 600px, 92vw" srcset="photos/badges-1-800.jpg 800w, photos/badges-1.jpg 1600w" src="photos/badges-1.jpg"><figcaption>Tokyo · 2026</figcaption></figure><p>Tokyo, September 2026. A workshop at the foreign ministry, on stopping extremist groups from recruiting online.</p><p>Samarkand, April 2026. A forum on drugs. WASYS started there.</p><p class="lnk"><a href="https://www.mofa.go.jp/fp/is_sc/pagewe_000001_00433.html" rel="noopener">Tokyo, on the site of Japan's foreign ministry</a></p><p class="lnk"><a href="https://samarkand.dfca.uz/" rel="noopener">The forum in Samarkand</a></p></section>
-<section><div class="num">04 / 12</div><h2 id="wasys">WASYS</h2><p>A clear box, an ESP32 and a tiny pump. Made to sample sewage by district, to see where drug prevention is needed.</p><p>It is assembled. Getting into a sewer officially is the hard part. Still looking for a lab, too.</p></section>
-<section><div class="num">05 / 12</div><h2 id="fusor">Fusor</h2><figure><video controls muted loop playsinline preload="none" poster="photos/fusor-1.jpg" src="photos/fusor-1.mp4" aria-label="Violet glow and the star-shaped grid seen through the hole in the plywood"></video></figure><figure><img loading="lazy" decoding="async" alt="The fusor: dark steel cylinder, glass plate, brass fitting with a clear hose, a spark at the edge" sizes="(min-width:680px) 600px, 92vw" srcset="photos/fusor-2-800.jpg 800w, photos/fusor-2.jpg 1600w" src="photos/fusor-2.jpg"></figure><figure><img loading="lazy" decoding="async" alt="Me and Arafat outside school" sizes="(min-width:680px) 600px, 92vw" srcset="photos/fusor-3-800.jpg 800w, photos/fusor-3.jpg 1600w" src="photos/fusor-3.jpg"></figure><p>Built with Arafat. The transformer came from a dead microwave.</p><p>No neutrons yet.</p></section>
-<section><div class="num">06 / 12</div><h2 id="jet">Jet engine</h2><figure><img loading="lazy" decoding="async" alt="A silver jet engine on a blue toy car, on a table outside the school" sizes="(min-width:680px) 600px, 92vw" srcset="photos/jet-1-800.jpg 800w, photos/jet-1.jpg 1600w" src="photos/jet-1.jpg"></figure><p>Propane, an oil filter can, and a toy car for wheels. I was fifteen.</p><h3 id="drone">Drone brain</h3><figure><img loading="lazy" decoding="async" alt="ESP32 and a GPS module on a breadboard next to a laptop showing 5 satellites and a 3D fix, coordinates hidden" sizes="(min-width:680px) 600px, 92vw" srcset="photos/drone-1-800.jpg 800w, photos/drone-1.jpg 1600w" src="photos/drone-1.jpg"></figure><p>5 satellites, 3D fix locked. Small wins.</p><h3 id="toolbox">Toolbox</h3><p>Half the tools are missing. Science Week, the other teams needed them more.</p></section>
-<section><div class="num">07 / 12</div><h2 id="alevels">A-Levels</h2><p>My school had no A-Level classes. I had past papers and a lot of mistakes.</p><h3 id="carpenter">The carpenter</h3><p>One of my letters is from him.</p></section>
-<section><div class="num">08 / 12</div><h2 id="psych">Psychology corner</h2><p>Strong black tea. You don't have to talk.</p></section>
-<section><div class="num">09 / 12</div><h2 id="yurt">Yurt lab</h2><figure><img loading="lazy" decoding="async" alt="The Flux Lab app in AR: magnetic field lines of a solenoid over a real desk" sizes="(min-width:680px) 600px, 92vw" srcset="photos/yurt-1-800.jpg 800w, photos/yurt-1.jpg 1600w" src="photos/yurt-1.jpg"></figure><figure><video controls muted loop playsinline preload="none" poster="photos/yurt-2.jpg" src="photos/yurt-2.mp4" aria-label="The Flux Lab app: a beating heart placed in AR on a carpet, its pulse changed with a slider"></video></figure><p>Delta Yurt and Flux Lab. For schools that only have chalk.</p></section>
-<section><div class="num">10 / 12</div><h2 id="circle">Debate</h2><figure><img loading="lazy" decoding="async" alt="Debating at a table covered with our green club flag" sizes="(min-width:680px) 600px, 92vw" srcset="photos/circle-1-800.jpg 800w, photos/circle-1.jpg 1600w" src="photos/circle-1.jpg"></figure><figure><img loading="lazy" decoding="async" alt="Our debate club with the green flag after a tournament" sizes="(min-width:680px) 600px, 92vw" srcset="photos/circle-2-800.jpg 800w, photos/circle-2.jpg 1600w" src="photos/circle-2.jpg"><figcaption>Union Cup · 2025</figcaption></figure><figure><img loading="lazy" decoding="async" alt="Our debate club on stage with the green flag and a cup" sizes="(min-width:680px) 600px, 92vw" srcset="photos/circle-3-800.jpg 800w, photos/circle-3.jpg 1600w" src="photos/circle-3.jpg"><figcaption>Probation Cup, Just4All (EU and UNODC)</figcaption></figure><p>Four teams, one podium. The green flag comes everywhere with us.</p></section>
-<section><div class="num">11 / 12</div><h2 id="shumkar">The slope</h2><figure><img loading="lazy" decoding="async" alt="Me and my dad in the mountains in winter" sizes="(min-width:680px) 600px, 92vw" srcset="photos/shumkar-1-800.jpg 800w, photos/shumkar-1.jpg 1600w" src="photos/shumkar-1.jpg"></figure><p>My dad put me on skis at five, before I could even hold my own mug. Shumkar started with him.</p><p>It is an app: where everyone is on the slope, and one SOS button.</p></section>
-<section><div class="num">12 / 12</div><h2 id="page">The last page</h2><figure><img loading="lazy" decoding="async" alt="Cover of my manuscript, Mathematical Entanglement" sizes="(min-width:680px) 600px, 92vw" srcset="photos/page-1-800.jpg 800w, photos/page-1.jpg 1600w" src="photos/page-1.jpg"></figure><p>Poems, and a book about math. The last page is still empty.</p></section>
-<!--/build:stops--></div>
-  <footer id="credit"><!--build:credit-->I built this with AI coding tools. The facts, the photos and the choice of what to show are mine.<!--/build:credit--></footer>
+  <nav id="contents" aria-labelledby="toch"><h2 id="toch">Contents</h2><!--build:toc--><p class="quick"><span>Good places to start</span><a href="#detective">Digital Detective</a><a href="#yurt">Yurt lab</a><a href="#shumkar">The slope</a></p><ol><li><a href="#table"><span>01</span><b>The table</b><small>where everything starts</small></a></li><li><a href="#detective"><span>02</span><b>Digital Detective</b><small>a phone game about one message</small></a></li><li><a href="#badges"><span>03</span><b>Two badges</b><small>Tokyo and Samarkand</small></a></li><li><a href="#wasys"><span>04</span><b>WASYS</b><small>a sewage sampler for drug prevention</small></a></li><li><a href="#fusor"><span>05</span><b>Fusor</b><small>built with Arafat</small></a></li><li><a href="#jet"><span>06</span><b>Jet engine</b><small>propane and a toy car</small></a><ul><li><a href="#drone"><span>Extra</span><b>Drone brain</b><small>5 satellites</small></a></li><li><a href="#toolbox"><span>Extra</span><b>Toolbox</b><small>half empty</small></a></li></ul></li><li><a href="#alevels"><span>07</span><b>A-Levels</b><small>past papers and mistakes</small></a><ul><li><a href="#carpenter"><span>Extra</span><b>The carpenter</b><small>one of my letters</small></a></li></ul></li><li><a href="#psych"><span>08</span><b>Psychology corner</b><small>tea, no need to talk</small></a></li><li><a href="#yurt"><span>09</span><b>Yurt lab</b><small>Delta Yurt &amp; Flux Lab</small></a></li><li><a href="#circle"><span>10</span><b>Debate</b><small>four teams, one podium</small></a></li><li><a href="#shumkar"><span>11</span><b>The slope</b><small>Shumkar, and my dad</small></a></li><li><a href="#page"><span>12</span><b>The last page</b><small>Mathematical Entanglement</small></a></li></ol><!--/build:toc--></nav>
+  <!--build:stops-->
+<section><p class="num">01 / 12</p><h2 id="table">The table</h2><div class="figs"><figure class="tall"><a href="photos/table-1.jpg"><img fetchpriority="high" decoding="async" alt="Me at a workbench pointing at the steel fusor chamber, parts spread across the table" width="720" height="1120" sizes="(min-width:680px) 300px, 80vw" srcset="photos/table-1-800.jpg 514w, photos/table-1.jpg 720w" src="photos/table-1.jpg"></a></figure></div><p>Everything starts here. Usually in pieces.</p><p class="go"><a href="./#table">See it in 3D<span class="sr">: The table</span></a></p></section>
+<section><p class="num">02 / 12</p><h2 id="detective">Digital Detective</h2><div class="figs"><figure class="tall"><a href="photos/detective-1.jpg"><img loading="lazy" decoding="async" alt="A phone lock screen at 00:13. A message from Timur: Saw your drawing. Really cool. Did you draw it yourself?" width="739" height="1600" sizes="(min-width:680px) 300px, 80vw" srcset="photos/detective-1-800.jpg 370w, photos/detective-1.jpg 739w" src="photos/detective-1.jpg"></a></figure><figure class="tall"><a href="photos/detective-2.jpg"><img loading="lazy" decoding="async" alt="The chat with Timur in the game, with four possible answers. One of them is Stay silent" width="739" height="1600" sizes="(min-width:680px) 300px, 80vw" srcset="photos/detective-2-800.jpg 370w, photos/detective-2.jpg 739w" src="photos/detective-2.jpg"></a></figure></div><p>It's 00:13. A stranger likes your drawing. Do you reply?</p><p>A phone game about one night. Two classes have played it. The voice in the opening is my mother's.</p><p class="go"><a href="./#detective">See it in 3D<span class="sr">: Digital Detective</span></a></p></section>
+<section><p class="num">03 / 12</p><h2 id="badges">Two badges</h2><div class="figs"><figure><a href="photos/badges-1.jpg"><img loading="lazy" decoding="async" alt="Me at the workshop table behind a nameplate, Kyrgyz Republic, next to two small Kyrgyz flags" width="1170" height="1040" sizes="(min-width:680px) 600px, 92vw" srcset="photos/badges-1-800.jpg 800w, photos/badges-1.jpg 1170w" src="photos/badges-1.jpg"></a><figcaption>Tokyo · 2026</figcaption></figure></div><p>Tokyo, September 2026. A workshop at the foreign ministry, on stopping extremist groups from recruiting online.</p><p class="lnk"><a href="https://www.mofa.go.jp/fp/is_sc/pagewe_000001_00433.html" rel="noopener">The workshop, on the ministry's site</a></p><p>Samarkand, April 2026. A forum on drugs. WASYS started there.</p><p class="lnk"><a href="https://samarkand.dfca.uz/" rel="noopener">The forum in Samarkand</a></p><p class="go"><a href="./#badges">See it in 3D<span class="sr">: Two badges</span></a></p></section>
+<section><p class="num">04 / 12</p><h2 id="wasys">WASYS</h2><p>A clear box, an ESP32 and a tiny pump. Made to sample sewage by district, to see where drug prevention is needed.</p><p>It is assembled. Getting into a sewer officially is the hard part. Still looking for a lab, too.</p><p class="note">The box in the scene is a model, not a photo.</p><p class="go"><a href="./#wasys">See it in 3D<span class="sr">: WASYS</span></a></p></section>
+<section><p class="num">05 / 12</p><h2 id="fusor">Fusor</h2><div class="figs"><figure><video controls muted loop playsinline preload="none" width="464" height="560" poster="photos/fusor-1.jpg" src="photos/fusor-1.mp4" aria-label="Violet glow and the star-shaped grid seen through the hole in the plywood"></video></figure><figure class="tall"><a href="photos/fusor-2.jpg"><img loading="lazy" decoding="async" alt="The fusor: dark steel cylinder, glass plate, brass fitting with a clear hose, a spark at the edge" width="1170" height="1690" sizes="(min-width:680px) 300px, 80vw" srcset="photos/fusor-2-800.jpg 554w, photos/fusor-2.jpg 1170w" src="photos/fusor-2.jpg"></a></figure><figure><a href="photos/fusor-3.jpg"><img loading="lazy" decoding="async" alt="Me and Arafat outside school" width="1280" height="960" sizes="(min-width:680px) 600px, 92vw" srcset="photos/fusor-3-800.jpg 800w, photos/fusor-3.jpg 1280w" src="photos/fusor-3.jpg"></a></figure></div><p>Built with Arafat. The transformer came from a dead microwave.</p><p>No neutrons yet.</p><p class="go"><a href="./#fusor">See it in 3D<span class="sr">: Fusor</span></a></p></section>
+<section><p class="num">06 / 12</p><h2 id="jet">Jet engine</h2><div class="figs"><figure><a href="photos/jet-1.jpg"><img loading="lazy" decoding="async" alt="A silver jet engine on a blue toy car, on a table outside the school" width="1277" height="642" sizes="(min-width:680px) 600px, 92vw" srcset="photos/jet-1-800.jpg 800w, photos/jet-1.jpg 1277w" src="photos/jet-1.jpg"></a></figure></div><p>Propane, an oil filter can, and a toy car for wheels. I was fifteen.</p><p class="go"><a href="./#jet">See it in 3D<span class="sr">: Jet engine</span></a></p><div class="extra"><p class="num">Extra · 6 of 12</p><h3 id="drone">Drone brain</h3><div class="figs"><figure><a href="photos/drone-1.jpg"><img loading="lazy" decoding="async" alt="ESP32 and a GPS module on a breadboard next to a laptop showing 5 satellites and a 3D fix, coordinates hidden" width="1053" height="590" sizes="(min-width:680px) 600px, 92vw" srcset="photos/drone-1-800.jpg 800w, photos/drone-1.jpg 1053w" src="photos/drone-1.jpg"></a></figure></div><p>5 satellites, 3D fix locked. Small wins.</p><p class="go"><a href="./#drone">See it in 3D<span class="sr">: Drone brain</span></a></p></div><div class="extra"><p class="num">Extra · 6 of 12</p><h3 id="toolbox">Toolbox</h3><p>Half the tools are missing. Science Week, the other teams needed them more.</p><p class="go"><a href="./#toolbox">See it in 3D<span class="sr">: Toolbox</span></a></p></div></section>
+<section><p class="num">07 / 12</p><h2 id="alevels">A-Levels</h2><p>My school had no A-Level classes. I had past papers and a lot of mistakes.</p><p class="go"><a href="./#alevels">See it in 3D<span class="sr">: A-Levels</span></a></p><div class="extra"><p class="num">Extra · 7 of 12</p><h3 id="carpenter">The carpenter</h3><p>One of my letters is from him.</p><p class="go"><a href="./#carpenter">See it in 3D<span class="sr">: The carpenter</span></a></p></div></section>
+<section><p class="num">08 / 12</p><h2 id="psych">Psychology corner</h2><p>Strong black tea. You don't have to talk.</p><p class="go"><a href="./#psych">See it in 3D<span class="sr">: Psychology corner</span></a></p></section>
+<section><p class="num">09 / 12</p><h2 id="yurt">Yurt lab</h2><div class="figs"><figure><a href="photos/yurt-1.jpg"><img loading="lazy" decoding="async" alt="The Flux Lab app in AR: magnetic field lines of a solenoid over a real desk" width="642" height="560" src="photos/yurt-1.jpg"></a></figure><figure class="tall"><video controls muted loop playsinline preload="none" width="384" height="848" poster="photos/yurt-2.jpg" src="photos/yurt-2.mp4" aria-label="The Flux Lab app: a beating heart placed in AR on a carpet, its pulse changed with a slider"></video></figure></div><p>Point the camera at a desk and the magnetic field of a coil appears above it.</p><p>Delta Yurt and Flux Lab. For schools that only have chalk.</p><p class="go"><a href="./#yurt">See it in 3D<span class="sr">: Yurt lab</span></a></p></section>
+<section><p class="num">10 / 12</p><h2 id="circle">Debate</h2><div class="figs"><figure><a href="photos/circle-1.jpg"><img loading="lazy" decoding="async" alt="Debating at a table covered with our green club flag" width="1280" height="720" sizes="(min-width:680px) 600px, 92vw" srcset="photos/circle-1-800.jpg 800w, photos/circle-1.jpg 1280w" src="photos/circle-1.jpg"></a></figure><figure><a href="photos/circle-2.jpg"><img loading="lazy" decoding="async" alt="Our debate club with the green flag after a tournament" width="1280" height="960" sizes="(min-width:680px) 600px, 92vw" srcset="photos/circle-2-800.jpg 800w, photos/circle-2.jpg 1280w" src="photos/circle-2.jpg"></a><figcaption>Union Cup · 2025</figcaption></figure><figure><a href="photos/circle-3.jpg"><img loading="lazy" decoding="async" alt="Our debate club on stage with the green flag and a cup" width="1280" height="960" sizes="(min-width:680px) 600px, 92vw" srcset="photos/circle-3-800.jpg 800w, photos/circle-3.jpg 1280w" src="photos/circle-3.jpg"></a><figcaption>Probation Cup, Just4All (EU and UNODC)</figcaption></figure></div><p>Four teams, one podium. The green flag comes everywhere with us.</p><p class="go"><a href="./#circle">See it in 3D<span class="sr">: Debate</span></a></p></section>
+<section><p class="num">11 / 12</p><h2 id="shumkar">The slope</h2><div class="figs"><figure><a href="photos/shumkar-1.jpg"><img loading="lazy" decoding="async" alt="Me and my dad in the mountains in winter" width="960" height="1280" sizes="(min-width:680px) 600px, 92vw" srcset="photos/shumkar-1-800.jpg 600w, photos/shumkar-1.jpg 960w" src="photos/shumkar-1.jpg"></a></figure></div><p>My dad put me on skis at five, before I could even hold my own mug. Shumkar started with him.</p><p>It is an app: where everyone is on the slope, and one SOS button.</p><p class="go"><a href="./#shumkar">See it in 3D<span class="sr">: The slope</span></a></p></section>
+<section><p class="num">12 / 12</p><h2 id="page">The last page</h2><div class="figs"><figure class="tall"><a href="photos/page-1.jpg"><img loading="lazy" decoding="async" alt="Cover of my manuscript, Mathematical Entanglement" width="862" height="1424" sizes="(min-width:680px) 300px, 80vw" srcset="photos/page-1-800.jpg 484w, photos/page-1.jpg 862w" src="photos/page-1.jpg"></a></figure></div><p>Poems, and a book about math. The last page is still empty.</p><p class="go"><a href="./#page">See it in 3D<span class="sr">: The last page</span></a></p></section>
+<!--/build:stops-->
+  <footer>
+    <p class="end"><a href="#top">Back to top</a><a href="./">Explore in 3D</a></p>
+    <p><!--build:credit-->I built this with AI coding tools. The facts, the photos and the choice of what to show are mine.<!--/build:credit--></p>
+  </footer>
 </main>
-<script src="data.js?v=edfd5674"></script>
-<script>
-(function(){
-"use strict";
-var S=window.SITE, lang=S.pickLang(), $=function(id){return document.getElementById(id);};
-function el(tag,text,cls){ var e=document.createElement(tag); if(text!=null) e.textContent=text; if(cls) e.className=cls; return e; }
-function two(n){ return (n<10?"0":"")+n; }
-function block(parent,id,headTag){
-  var it=S.TEXT[lang].items[id], hd=el(headTag,it[0]); hd.id=id; parent.appendChild(hd);
-  (S.PHOTOS[id]||[]).slice(0,3).forEach(function(p){
-    var f=el("figure");
-    if(p.video){ var v=document.createElement("video"); v.controls=true; v.muted=true; v.loop=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="none"; v.poster=p.poster; v.src=p.src; v.setAttribute("aria-label",(p.alt&&p.alt[lang])||""); f.appendChild(v); }
-    else { var im=document.createElement("img"); im.loading="lazy"; im.decoding="async"; if(p.w){ im.width=p.w; im.height=p.h; }
-    im.alt=(p.alt&&p.alt[lang])||""; im.sizes="(min-width:680px) 600px, 92vw"; im.srcset=S.small(p.src)+" 800w, "+p.src+" 1600w"; im.src=p.src;
-    im.onerror=function(){ if(im.srcset){ im.removeAttribute("srcset"); im.src=p.src; } };
-    f.appendChild(im); } var c=(p.caption&&p.caption[lang])||"", d=p.date||"", cap=c&&d?c+" · "+d:(c||d); if(cap) f.appendChild(el("figcaption",cap)); parent.appendChild(f); });
-  it[1].forEach(function(t){ parent.appendChild(el("p",t)); });
-  (it[2]||[]).forEach(function(l){ var p=el("p",null,"lnk"), a=el("a",l[0]); a.href=l[1]; a.rel="noopener"; p.appendChild(a); parent.appendChild(p); });
-}
-function render(){
-  var ui=S.TEXT[lang].ui, box=$("stops"); document.documentElement.lang=lang; box.textContent="";
-  $("name").textContent=ui.name; $("tag").textContent=ui.tagline; $("to3d").textContent=ui.open3d; $("to3d").href="index.html";
-  var own=(S.INTRO[lang]||"").trim(); $("own").hidden=!own; $("own").textContent=own; $("credit").textContent=S.CREDIT[lang]||"";
-  var last=0; S.ITEMS.forEach(function(i){ if(i.stop!=null) last=i.stop; });
-  var sec=null;
-  S.ITEMS.forEach(function(i){
-    if(i.id==="overview") return;
-    if(i.stop!=null){ sec=el("section"); sec.appendChild(el("div",two(i.stop)+" / "+two(last),"num")); block(sec,i.id,"h2"); box.appendChild(sec); }
-    else if(sec) block(sec,i.id,"h3");
-  });
-}
-render();
-/* the stops are drawn again by this script, so a link to one stop (text.html#wasys) has to be followed by hand */
-if(location.hash){ var tgt=$(location.hash.slice(1)); if(tgt) tgt.scrollIntoView(); }
-})();
-</script>
 </body>
 </html>

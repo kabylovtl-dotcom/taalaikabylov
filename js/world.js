@@ -45,7 +45,7 @@ const DEBUG=SITE.flag('debug')==='1', SHOT=UI.SHOT, EDIT=UI.EDIT;
 /* quality levels; chosen by ?q=, else by device, then corrected after the first 90 frames */
 const TIERS={ high:{ao:true,shadow:2048,trees:170,snow:520,grass:8000,prMax:1.5}, med:{ao:false,shadow:2048,trees:170,snow:420,grass:4200,prMax:1.25}, low:{ao:false,shadow:1024,trees:80,snow:200,grass:1800,prMax:1} };
 const qp=({low:'low',med:'med',medium:'med',high:'high'})[SITE.flag('q')||''];
-let tier=qp||(MOBILE?'med':'high'); const tierLocked=!!qp||SHOT;
+let tier=qp||(UI.state().lite||(navigator.connection||{}).saveData?'low':MOBILE?'med':'high'), tierLocked=!!qp||SHOT||tier==='low';
 const POST=!MOBILE;                       /* desktop: composer with SMAA (and AO at rest); phone: plain MSAA */
 const COLD=DEBUG&&SITE.flag('cold')==='1';   /* ?debug=1&cold=1: every shader is unique, so the browser's shader cache cannot help (a first visit) */
 /* the post-processing files start downloading now, next to everything else */
@@ -60,7 +60,7 @@ const groundP=new Promise(res=>{ try{ const w=new Worker('js/terrain-worker.js'+
 /* surface textures: three more workers, one per part, so none of them holds the others up */
 const noiseJobs=['wood','snow','small'].map(part=>new Promise(res=>{ try{ const w=new Worker('js/terrain-worker.js'+VER); w.onmessage=e=>{ res(e.data); w.terminate(); }; w.onerror=()=>res(TR.textures(part)); w.postMessage({tex:part}); }catch(e){ res(TR.textures(part)); } }));
 
-let renderer;
+let renderer, lost=false, running=false;
 try{ renderer=new THREE.WebGLRenderer({canvas,antialias:!POST,powerPreference:'high-performance',preserveDrawingBuffer:SHOT}); }
 catch(e){ UI.fail(); throw e; }
 renderer.setPixelRatio(PXR);
@@ -70,10 +70,14 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;      /* half the texture reads of PCFSoft on every lit pixel; softness comes from shadow.radius */
 renderer.shadowMap.autoUpdate=false;       /* the scene is static: shadows are drawn once */
 renderer.info.autoReset=false;
+renderer.debug.checkShaderErrors=DEBUG;      /* asking the GPU for its log stops the page until the shader is built */
+/* the GPU can be taken away (sleep, another heavy page): stop drawing, keep the stories, offer to try again */
+canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); running=false; lost=true; renderer.setAnimationLoop(null); UI.lost(); });
 
 /* give the browser a turn between build steps, and report the stage */
 const STEPS=[], LOG=[]; let _pt=performance.now(), _gpu=0;      /* how long each build step held the main thread (shader compile time kept apart) */
-const pause=(key,frac)=>{ STEPS.push(Math.round(performance.now()-_pt-_gpu)); LOG.push([key||'-',frac||0,Math.round(performance.now()),STEPS[STEPS.length-1],Math.round(_gpu)]); _gpu=0; if(key) UI.progress(key,frac); return new Promise(r=>setTimeout(()=>{ _pt=performance.now(); r(); },0)); };
+const pause=(key,frac)=>{ STEPS.push(Math.round(performance.now()-_pt-_gpu)); LOG.push([key||'-',frac||0,Math.round(performance.now()),STEPS[STEPS.length-1],Math.round(_gpu)]); _gpu=0; if(key) UI.progress(key,frac); return new Promise(r=>setTimeout(()=>{ (gate||Promise.resolve()).then(()=>{ _pt=performance.now(); r(); }); },0)); };
+let gate=null, openGate=()=>{};      /* while the first frame is being drawn, the builders of the far places wait */
 UI.progress('start',.04);
 if(COLD) THREE.ShaderChunk.common=THREE.ShaderChunk.common.replace('#define EPSILON 1e-6','#define EPSILON '+(1e-6*(1+Math.random()*.02)).toExponential(8));
 
@@ -103,7 +107,7 @@ const white=g=>{ g.setAttribute('color',new THREE.BufferAttribute(new Float32Arr
 
 /* ============================================================ sky, fog, light */
 /* late afternoon in April: a low warm sun from the south-west, thin clouds. One small shader, also used for the ambient light */
-const SUN=new V3(-.74,.40,.54).normalize();
+const SUN=new V3(-.70,.62,.52).normalize();      /* high enough for the shadow of the roof to stay joined to the workshop */
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{sun:{value:SUN}},
   vertexShader:'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position=p.xyww; }',
   fragmentShader:`varying vec3 vD; uniform vec3 sun;
@@ -123,6 +127,8 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMater
 { const pm=new THREE.PMREMGenerator(renderer), es=new THREE.Scene(); sky.scale.setScalar(50); es.add(sky); scene.environment=pm.fromScene(es,0,.1,1000).texture; pm.dispose(); }
 sky.scale.setScalar(9000); sky.frustumCulled=false; scene.add(sky);
 scene.fog=new THREE.FogExp2(0xd6b4b0,.00036);
+/* a thin veil of air from about 40 metres on, on top of the fog of the far mountains: the far trees step back from the near ones */
+THREE.ShaderChunk.opaque_fragment+='\n#ifdef USE_FOG\n gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.46,.54,.68),.26*(1.0-exp(-max(vFogDepth-24.0,0.0)*.0085)));\n#endif\n';
 
 /* the sun: long soft shadows, drawn once, over the workshop and the cherry tree next to it */
 const twi=new THREE.DirectionalLight(0xffc88c,3.2);
@@ -134,8 +140,8 @@ Object.assign(twi.shadow.camera,{left:-17,right:17,top:13,bottom:-13,near:1,far:
    the stove, the yurt. Everything else that glows is emissive, a sprite, or baked into the snow. */
 const LAMP=new V3(-.9,deckY+2.25,-.3);
 const LIGHTS={};
-{ const sl=new THREE.SpotLight(0xffc98f,62,9,1.05,.9,1.6); sl.position.copy(LAMP); sl.target.position.set(LAMP.x,deckY,LAMP.z); sl.castShadow=true; sl.shadow.mapSize.set(1024,1024); sl.shadow.bias=-.001; sl.shadow.radius=2; scene.add(sl,sl.target); LIGHTS.lamp=sl;
-  LIGHTS.garland=new THREE.PointLight(0xffb070,62,15,1.6); LIGHTS.garland.position.set(-.6,deckY+2.85,1.0); scene.add(LIGHTS.garland);
+{ const sl=new THREE.SpotLight(0xffc98f,30,9,1.05,.9,1.6); sl.position.copy(LAMP); sl.target.position.set(LAMP.x,deckY,LAMP.z); sl.castShadow=true; sl.shadow.mapSize.set(1024,1024); sl.shadow.bias=-.001; sl.shadow.radius=2; scene.add(sl,sl.target); LIGHTS.lamp=sl;
+  LIGHTS.garland=new THREE.PointLight(0xffb070,36,15,1.6); LIGHTS.garland.position.set(-.6,deckY+2.85,1.0); scene.add(LIGHTS.garland);
   LIGHTS.stove=new THREE.PointLight(0xff7a30,7,6,1.8); LIGHTS.stove.position.set(5.0,deckY+.5,2.35); scene.add(LIGHTS.stove);
   LIGHTS.yurt=new THREE.PointLight(0xffb070,15,3.6,1.2); LIGHTS.yurt.position.set(ZONE.yurt[0],H(ZONE.yurt[0],ZONE.yurt[1])+1.9,ZONE.yurt[1]); scene.add(LIGHTS.yurt); }
 
@@ -152,7 +158,7 @@ groundMat.onBeforeCompile=s=>{ s.uniforms.uNoise=groundU.uNoise;
    float fine=texture2D(uNoise,vWp.xz*.83).g;
    float n1=na.r, n2=mix(mix(na.g,fine,.55),na.g,smoothstep(6.0,22.0,far)), n3=nb.r, n4=nc.r;
    float se=vMix.x+(n1-.5)*.34+(n2-.5)*.2; float sk=.3*smoothstep(150.0,900.0,far); gSe=smoothstep(.42-sk,.56+sk,se);
-   vec3 snowC=mix(vec3(.80,.85,.93),vec3(.50,.57,.73),tr.r*.8);
+   vec3 snowC=mix(vec3(.66,.72,.83),vec3(.42,.49,.65),tr.r*.8);
    vec3 soil=vec3(.150,.098,.058)*(.65+.7*n2);
    vec3 gr=mix(vec3(.082,.150,.026),vec3(.190,.235,.052),n3*.6+n4*.4)*(.50+.60*n2+.42*n1);
    gr=mix(gr,soil,smoothstep(.30,.75,tr.r+(n1-.5)*.35)); gr=mix(gr,soil*.8,(1.0-smoothstep(.56,.80,se))*.75);      /* trodden paths, wet earth by the melting snow */
@@ -227,7 +233,7 @@ const spruce=snowy=>{ const [c,g]=cv(192,576); g.scale(.75,.75); g.translate(128
   g.fillStyle='#33241a'; g.fillRect(-4,120,8,648);
   const half=t=>5+92*Math.pow(t,.78);
   for(let i=0;i<900;i++){ const t=Math.pow(i/900,.8), y=8+t*735, side=rng()<.5?-1:1, len=half(t)*(rng()<.12?rr(.95,1.2):rr(.25,1)), k=1-.45*len/(half(t)+1);
-    g.strokeStyle=snowy?`hsl(${rr(158,180)},${rr(18,30)}%,${rr(12,24)*k+4}%)`:`hsl(${rr(105,142)},${rr(28,44)}%,${rr(15,31)*(1.35-k*.5)}%)`; g.lineWidth=rr(4,9);
+    g.strokeStyle=snowy?`hsl(${rr(158,180)},${rr(18,30)}%,${rr(16,30)*k+6}%)`:`hsl(${rr(105,142)},${rr(28,44)}%,${rr(15,31)*(1.35-k*.5)}%)`; g.lineWidth=rr(4,9);
     g.beginPath(); g.moveTo(side*len*.05,y-len*.16); g.quadraticCurveTo(side*len*.6,y-len*.08,side*len,y+len*.26); g.stroke();
     if(snowy&&i%3===0){ const a=rr(.3,.8)*len; g.strokeStyle=`rgba(${rr(222,240)},${rr(230,244)},${rr(244,253)},${rr(.7,1)})`; g.lineWidth=rr(3,7); g.beginPath(); g.moveTo(side*a,y-3); g.lineTo(side*(a+rr(5,16)),y+len*.12); g.stroke(); } }
   return cutTex(c,...(snowy?[120,136,150]:[52,74,40])); };
@@ -405,7 +411,7 @@ const MATS={
   bear:std({map:bearT,roughness:1,normalMap:weaveN,...solid}),
   ember:new THREE.MeshBasicMaterial({vertexColors:true,side:DS}),
   glass:std({transparent:true,opacity:.2,roughness:.03,depthWrite:false}),
-  clear:std({transparent:true,opacity:.28,roughness:.18,depthWrite:false}),
+  clear:std({transparent:true,opacity:.17,roughness:.18,depthWrite:false}),
   water:std({roughness:.04,metalness:.75})
 };
 const NOSHADOW={glass:1,clear:1,water:1,screen:1,ember:1};
@@ -452,7 +458,7 @@ function tb(mat,pts,rad,c,o={}){ const cur=new THREE.CatmullRomCurve3(pts.map(p=
 function qd(mat,w,h,rect,x,y,z,o={}){ const g=new THREE.PlaneGeometry(w,h), a=g.attributes.uv; for(let i=0;i<a.count;i++) a.setXY(i,lerp(rect[0],rect[2],a.getX(i)),lerp(rect[1],rect[3],a.getY(i))); return put(mat,g,x,y,z,o.c||0xffffff,o); }
 
 /* picking and tour registry; anchor: where a stop's main photo hangs in the world as a small print */
-function reg(id,o){ REG[id]={cam:W(...o.cam),look:W(...o.look),m:W(...o.m),boxC:W(o.box[0],o.box[1],o.box[2]),boxS:new V3(o.box[3],o.box[4],o.box[5]),via:o.via?W(...o.via):null}; if(pendingFly===id) fly(id); }
+function reg(id,o){ REG[id]={cam:W(...o.cam),look:W(...o.look),m:W(...o.m),boxC:W(o.box[0],o.box[1],o.box[2]),boxS:new V3(o.box[3],o.box[4],o.box[5]),tall:null}; if(pendingFly===id) fly(id); if(whenThere&&UI.state().cur===id){ whenThere(); whenThere=null; } }
 function anchor(id,x,y,z,ry=0,rx=0,size=.15){ PRINTS[id]={m:M4.clone().multiply(mat4(x,y,z,ry,rx)),size,pos:W(x,y,z),mesh:null,state:0}; }
 
 function gnormal(x,z){ const e=.4; return new V3(H(x-e,z)-H(x+e,z),2*e,H(x,z-e)-H(x,z+e)).normalize(); }
@@ -460,6 +466,8 @@ const curveOf=pts=>new THREE.CatmullRomCurve3(pts.map(p=>new V3(p[0],0,p[1])));
 const sample=(pts,step)=>{ const c=curveOf(pts), n=Math.max(2,Math.round(c.getLength()/step)); return c.getSpacedPoints(n); };
 
 REG.overview={cam:new V3(12,deckY+3.7,26),look:new V3(0,deckY+4.5,-1)};
+/* on the entry screen the text takes the left side, or the lower part on a phone: the workshop stands in what is left */
+const COVER={wide:new V3(-3.4,deckY+4.3,.5),tall:new V3(-.2,deckY-1.6,-1)};
 
 /* lantern posts along every trail */
 const LANT=[];
@@ -481,6 +489,9 @@ const trailT=(()=>{ const [c,g]=cv(1024,1024); g.fillStyle='#000'; g.fillRect(0,
   const dir=Math.atan2(-SUN.z,-SUN.x);
   SAKURA.forEach(([x,z,s],i)=>{ spot(x,z,5.6*s,'0,255,0',.95); spot(x-SUN.x*1.5,z-SUN.z*1.5,4*s,'0,255,0',.5); spot(x,z,1.5*s,'0,0,255',.7);
     if(i) spot(x-SUN.x*5*s,z-SUN.z*5*s,3.4*s,'0,0,255',.75,1.5,1,dir); });      /* the first tree has a real shadow */
+  /* where things touch the ground, a soft dark spot, or they seem to hover */
+  const shade=(x,z,r,a,sx,sy,ry)=>spot(x,z,r,'0,0,255',a,sx,sy,-ry); { const [x,z]=ZONE.circle; shade(x,z,.75,.95,1.1,1,0); for(const [a,b,ry] of [[-1.9,-1.75,.12],[1.9,-1.75,-.12],[-1.9,1.75,-.12],[1.9,1.75,.12]]) shade(x+a,z+b,.62,.9,1.9,.75,ry); shade(x+3.05,z+1.2,.55,.8,1,1,0); }
+  shade(9.4,-14.9,.7,.8,2,.8,.45); shade(9.4+Math.cos(.45)*.35+Math.sin(.45)*.95,-14.9-Math.sin(.45)*.35+Math.cos(.45)*.95,.6,.8,1.7,.7,.3); shade(7.6,-8.6,.65,.85,1.5,.8,.9);
   return tex(c,false,false); })();
 const poolT=(()=>{ const [c,g]=cv(1024,1024); g.fillStyle='#000'; g.fillRect(0,0,1024,1024);
   const pool=(x,z,r,a)=>{ const X=toPx(x), Y=toPx(z), R=r*6.4, gr=g.createRadialGradient(X,Y,0,X,Y,R); gr.addColorStop(0,`rgba(255,176,98,${a})`); gr.addColorStop(.35,`rgba(255,160,80,${a*.42})`); gr.addColorStop(1,'rgba(255,150,70,0)'); g.fillStyle=gr; g.fillRect(X-R,Y-R,2*R,2*R); };
@@ -509,7 +520,7 @@ const TREES=[];
     if(Math.abs(x-(21+.15*z))<4.5) continue;                             /* gully */
     if(z>6&&Math.abs(x-2)<5+z*.42) continue;                             /* the view down the road */
     let ok=SAKURA.every(q=>Math.hypot(q[0]-x,q[1]-z)>9); for(const p of pathPts) if(Math.hypot(p.x-x,p.z-z)<5){ ok=false; break; } for(const k in ZONE) if(Math.hypot(ZONE[k][0]-x,ZONE[k][1]-z)<9) ok=false; if(!ok) continue;
-    const h=rr(8,15), w=h*rr(.3,.38), k=season(x,z)>.5?1:0, im=sets[k]; im.setMatrixAt(cnt[k],mat4(x,H(x,z)-.25,z,rr(0,PI),0,0,w,h,w)); c.setHSL(k?.2:.6,k?.25:.08,rr(.62,.98)); im.setColorAt(cnt[k]++,c); n++; }
+    const h=7+Math.pow(rng(),1.3)*10, w=h*rr(.3,.5), k=season(x,z)>.5?1:0, im=sets[k]; im.setMatrixAt(cnt[k],mat4(x,H(x,z)-.25,z,rr(0,PI),0,0,w,h,w)); c.setHSL(k?rr(.17,.27):rr(.52,.62),k?.28:.08,rr(.6,1)); im.setColorAt(cnt[k]++,c); n++; }
   sets.forEach((im,k)=>{ im.userData.full=cnt[k]; im.count=Math.round(cnt[k]*Math.min(1,TIERS[tier].trees/NT)); im.frustumCulled=false; scene.add(im); TREES.push(im); NOAO.push(im); });
 }
 /* glows for lamps (points, so the AO pass ignores them); called again as more lamps appear */
@@ -528,61 +539,102 @@ await pause('workshop',.3);
 
 /* ============================================================ camera, controls */
 const controls=new OrbitControls(camera,canvas);
-controls.enableDamping=true; controls.dampingFactor=.07; controls.minDistance=1.1; controls.maxDistance=60; controls.maxPolarAngle=PI/2-.02;
+controls.enableDamping=true; controls.dampingFactor=.07; controls.minDistance=.6; controls.maxDistance=60; controls.maxPolarAngle=PI/2-.02;
 controls.rotateSpeed=.6; controls.zoomSpeed=.8; controls.screenSpacePanning=false;
 controls.autoRotate=false; controls.autoRotateSpeed=.35;
 camera.position.copy(REG.overview.cam); controls.target.copy(REG.overview.look);
 
-let flyS=null, flyFrom='overview', pendingFly=null, lastInput=performance.now();
-function fly(id){ const r=REG[id]; if(!r){ pendingFly=id; return; } pendingFly=null; if(id!=='overview'||flyS||!controls.autoRotate) controls.autoRotate=false; lastInput=performance.now();
-  /* a stop inside something (the yurt) has a door: the camera goes in through it, and comes out through it on the way to the next stop */
-  const via=r.via||(REG[flyFrom]&&REG[flyFrom].via)||null; flyFrom=id;
-  if(REDUCE){ camera.position.copy(r.cam); controls.target.copy(r.look); flyS=null; return; }
-  flyS={p0:camera.position.clone(),t0:controls.target.clone(),p1:r.cam,t1:r.look,via,d:via?2100:1500,s:performance.now()}; }
-controls.addEventListener('start',()=>{ flyS=null; controls.autoRotate=false; UI.moved(); });
+/* half of the width and height, in metres, that a story must show, and how much further than its own place the camera may step back */
+const FIT={ overview:[7.4,3.4,1.5], table:[1.75,.85,1.35], detective:[.27,.2,1.7], badges:[.4,.26,1.6], wasys:[.72,.5,1.3], fusor:[.62,.42,1.4], jet:[.46,.3,1.4], drone:[.32,.2,1.5], toolbox:[.46,.3,1.4], alevels:[1.5,.85,1.9], carpenter:[.8,.5,1.4], psych:[.85,.5,1.4], yurt:[.9,.85,1.1], circle:[2.7,1.1,1.8], shumkar:[1.25,1,1.8], page:[.85,.6,1.3] };
+let flyS=null, pendingFly=null, lastInput=performance.now(), here='overview', loose=false, cutT=0, shown=false;
+const halfTan=()=>Math.tan(camera.fov*PI/360), veil=document.getElementById('veil');
+/* where the camera stands for a story on this screen: the subject has to fit into the part the card leaves free */
+function pose(id){ const r=REG[id], tall=VW<VH&&r.tall, cam0=tall?tall.cam:r.cam, look=tall?tall.look:r.look, d0=cam0.distanceTo(look); if(id==='overview'&&(SHOT||!UI.state().entered)) return {cam:cam0,look:VW<VH?COVER.tall:COVER.wide};
+  const A=UI.area(), f=FIT[id], h=halfTan()/VH, need=Math.max(f[0]/(h*Math.max(80,A.r-A.l)),f[1]/(h*Math.max(80,A.b-A.t))), d=clamp(need,d0*.8,d0*f[2]);
+  return {cam:look.clone().addScaledVector(cam0.clone().sub(look),d/d0),look}; }
+/* things the camera must not fly through */
+const SOLID=(()=>{ const [yx,yz]=ZONE.yurt, y=H(yx,yz), D=deckY, b=(x0,y0,z0,x1,y1,z1)=>new THREE.Box3(new V3(x0,y0,z0),new V3(x1,y1,z1));
+  return {yurt:b(yx-3.2,y,yz-3.2,yx+3.2,y+3.4,yz+3.2),board:b(0,D+.8,-3.35,2.6,D+2.2,-3.1),roof:b(-6.4,D+2.85,-4,6.4,D+3.65,4),table:b(-2.8,D+.4,-.8,1,D+.9,.2),shelf:b(-5.3,D,-3.55,-3.3,D+2,-2.95),bench:b(-5.75,D+.5,-.7,-4.8,D+1.2,1.4),chair:b(4.4,D,.4,5.6,D+1,1.6)}; })();
+const seg=new THREE.Ray(), hitP=new V3();
+const crosses=(a,b,box)=>{ seg.origin.copy(a); seg.direction.copy(b).sub(a).normalize(); return box.containsPoint(a)!==box.containsPoint(b)||(!box.containsPoint(a)&&!!seg.intersectBox(box,hitP)&&hitP.distanceTo(a)<a.distanceTo(b)); };
+function place(p){ camera.position.copy(p.cam); controls.target.copy(p.look); flyS=null; camDirty=true; }
+function glide(p,ms){ flyS={p0:camera.position.clone(),t0:controls.target.clone(),p1:p.cam,t1:p.look,d:ms,s:performance.now()}; }
+function fly(id){ if(!REG[id]){ pendingFly=id; return; } pendingFly=null; here=id; loose=false; lastInput=performance.now(); clearTimeout(cutT);
+  const p=pose(id), d=camera.position.distanceTo(p.cam); if(REDUCE||!shown||SHOT){ veil.classList.remove('on'); place(p); return; }
+  if(d<.01&&controls.target.distanceTo(p.look)<.01){ veil.classList.remove('on'); return; }
+  let cutIt=d>34; for(const k in SOLID) if(crosses(camera.position,p.cam,SOLID[k])) cutIt=true;
+  if(!cutIt){ veil.classList.remove('on'); glide(p,clamp(430+d*50,450,1200)); return; }
+  /* a wall or a roof in between: a short cut instead of a flight through it */
+  flyS=null; veil.classList.add('on'); cutT=setTimeout(()=>{ const q=pose(here); camera.position.copy(q.look).addScaledVector(q.cam.clone().sub(q.look),1.07); controls.target.copy(q.look); aimNow=true; glide(q,650); veil.classList.remove('on'); },170); }
+/* the free part of the screen changed (the card opened, the phone was turned): stand right again, unless the visitor has moved the camera */
+function layout(){ camDirty=true; if(!shown||loose||!REG[here]||veil.classList.contains('on')) return; const p=pose(here); if(flyS){ flyS.p1=p.cam; flyS.t1=p.look; return; } if(camera.position.distanceTo(p.cam)<.005) return; if(REDUCE) place(p); else glide(p,360); }
+controls.addEventListener('start',()=>{ lastInput=performance.now(); });
 for(const ev of ['pointerdown','pointermove','wheel','keydown','touchstart']) window.addEventListener(ev,()=>{ lastInput=performance.now(); },{passive:true});
 
 /* ============================================================ markers, hover, picking */
-const marksEl=document.getElementById('marks'), tipEl=document.getElementById('tip'), panelEl=document.getElementById('panel');
-const MARKS=[], proxies=[], proxyRoot=new THREE.Group();
-function buildMarkers(){ for(const it of UI.ITEMS){ const r=REG[it.id]; if(!r||it.id==='overview') continue;
-  const b=document.createElement('button'); b.type='button'; b.className='mk'+(it.parent!=null?' sub':''); const i=document.createElement('i'); if(it.stop!=null) i.textContent=it.stop; b.appendChild(i);
-  b.addEventListener('click',ev=>{ ev.stopPropagation(); UI.pick(it.id); }); marksEl.appendChild(b); MARKS.push({id:it.id,el:b,p:r.m});
-  const px=new THREE.Mesh(new THREE.BoxGeometry(1,1,1)); px.position.copy(r.boxC); px.scale.copy(r.boxS); px.userData.id=it.id; proxyRoot.add(px); proxies.push(px); }
-  proxyRoot.updateMatrixWorld(true); relabel(); setCurrent(UI.state().cur); camDirty=true; }
-function relabel(){ for(const m of MARKS) m.el.setAttribute('aria-label',UI.title(m.id)); }
+const marksEl=document.getElementById('marks'), linesEl=document.getElementById('lines'), tipEl=document.getElementById('tip');
+const ORDER=UI.ITEMS.map(i=>i.id).filter(i=>i!=='overview'), SPOTS=[], proxies=[], proxyRoot=new THREE.Group(), POOL=new Map(); let NODES=[], pressed=false, marksOn=false;
+function buildMarkers(){ for(const id of ORDER){ const r=REG[id]; if(!r) continue; SPOTS.push({id,p:r.m}); const px=new THREE.Mesh(new THREE.BoxGeometry(1,1,1)); px.position.copy(r.boxC); px.scale.copy(r.boxS); px.userData.id=id; proxyRoot.add(px); proxies.push(px); }
+  proxyRoot.updateMatrixWorld(true); marksOn=true; camDirty=true; }
+const groupName=n=>n.name||n.ids.length+' stories';
+function markOf(n){ let m=POOL.get(n.key); if(m) return m; const b=document.createElement('button'), i=document.createElement('i'), many=n.ids.length>1, ch=[...new Set(n.ids.map(UI.chapter))], one=UI.ITEMS.find(x=>x.id===n.ids[0]);
+  b.type='button'; b.className='mk'+(!many&&one.parent!=null?' sub':''); b.appendChild(i); b.dataset.ids=n.ids.join(' ');
+  i.textContent=many?(ch.length===1?ch[0]+'+':ch[ch.length-1]-ch[0]===ch.length-1||ch.length>2?ch[0]+'\u2013'+ch[ch.length-1]:ch.join(', ')):one.parent!=null?'+':one.stop;
+  b.setAttribute('aria-label',many?groupName(n)+': '+n.ids.map(UI.title).join(', '):UI.title(n.ids[0])); if(many){ b.setAttribute('aria-haspopup','true'); b.setAttribute('aria-expanded','false'); }
+  b.addEventListener('click',e=>{ e.stopPropagation(); if(skip===b){ skip=null; return; } if(many){ if(b.getAttribute('aria-expanded')==='true') UI.closePick(true); else UI.group(n.ids,groupName(n),b); } else UI.pick(n.ids[0],e.detail===0); });
+  b.addEventListener('pointerdown',e=>{ const second=!!held||fingers.size>0; if(held) handOver(); skip=null; pressed=true; held={b,id:e.pointerId,type:e.pointerType,main:e.isPrimary,x:e.clientX,y:e.clientY}; if(second) handOver(); });
+  b.addEventListener('pointermove',e=>{ if(held&&held.id===e.pointerId&&Math.hypot(e.clientX-held.x,e.clientY-held.y)>8) handOver(); }); b.addEventListener('pointerenter',()=>tip(groupNameOf(b))); b.addEventListener('focus',()=>{ if(b.matches(':focus-visible')) tip(groupNameOf(b)); }); for(const ev of ['pointerleave','blur']) b.addEventListener(ev,()=>tip(null));
+  m={b,x:0,y:0,line:null,tip:many?groupName(n):UI.title(n.ids[0])}; b._m=m; POOL.set(n.key,m); return m; }
+/* a turn or a pinch may begin with a finger on a marker: then the gesture is passed on to the world and the marker is not pressed */
+let held=null, skip=null;
+function handOver(){ const h=held; held=null; pressed=false; skip=h.b; tip(null); canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerId:h.id,pointerType:h.type,isPrimary:h.main,clientX:h.x,clientY:h.y,button:0,buttons:1,cancelable:true})); try{ canvas.setPointerCapture(h.id); }catch(e){} tap=null; }
+const groupNameOf=b=>({text:b._m.tip,x:b._m.x,y:b._m.y});
+for(const ev of ['pointerup','pointercancel']) window.addEventListener(ev,()=>{ held=null; if(pressed){ pressed=false; setTimeout(()=>{ camDirty=true; },0); } },true);
+function tip(t){ if(!t){ tipEl.style.opacity=0; return; } tipEl.textContent=t.text; const w=tipEl.offsetWidth; tipEl.style.transform=`translate(${clamp(t.x+20,6,Math.max(6,VW-w-6)).toFixed(0)}px,${clamp(t.y+20,6,VH-34).toFixed(0)}px)`; tipEl.style.opacity=1; }
 let curId='overview';
-function setCurrent(id){ curId=id; for(const m of MARKS) m.el.setAttribute('aria-current',m.id===id?'true':'false'); }
+function setCurrent(id){ curId=id; camDirty=true; }
+/* only what changed is written to the page; a marker under a pressed finger never moves */
+function drawMarks(){ if(!marksOn||pressed) return; const pts=[]; if(UI.state().entered&&!flyS) for(const s of SPOTS){ _v.copy(s.p).project(camera); if(_v.z>=1) continue; let hid=false; for(const k of ['board','yurt']) if(s.id!=='yurt'&&crosses(camera.position,s.p,SOLID[k])) hid=true; if(!hid) pts.push({id:s.id,x:(_v.x*.5+.5)*VW,y:(-_v.y*.5+.5)*VH}); }
+  const A=UI.area(), next=self.MARKS.layout(pts,A,UI.GROUPS,ORDER,NODES,UI.state().open?curId:null,Math.hypot(camera.position.x,camera.position.z)>15), keys=new Set(next.map(n=>n.key));
+  for(const n of NODES) if(!keys.has(n.key)){ const m=POOL.get(n.key); if(document.activeElement===m.b) UI.stable(); if(m.b.getAttribute('aria-expanded')==='true') UI.closePick(); m.b.remove(); if(m.line){ m.line.remove(); m.line=null; } }
+  let after=null; for(const n of next){ const m=markOf(n), want=after?after.nextSibling:marksEl.firstChild; if(m.b.parentNode!==marksEl||(want!==m.b&&document.activeElement!==m.b)) marksEl.insertBefore(m.b,want); after=m.b;
+    m.x=Math.round(n.x); m.y=Math.round(n.y); m.b.style.transform=`translate(${m.x}px,${m.y}px)`; const on=String(n.ids.includes(curId)); if(m.on!==on) m.b.setAttribute('aria-current',m.on=on);
+    const far=n.ids.length===1&&Math.hypot(n.x-n.ax,n.y-n.ay)>9; if(far){ if(!m.line){ m.line=document.createElementNS('http://www.w3.org/2000/svg','line'); linesEl.appendChild(m.line); } for(const [k,v] of [['x1',n.x],['y1',n.y],['x2',n.ax],['y2',n.ay]]) m.line.setAttribute(k,v.toFixed(1)); } else if(m.line){ m.line.remove(); m.line=null; } }
+  NODES=next; }
 
 const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
-function hit(x,y){ const r=canvas.getBoundingClientRect(); ndc.set((x-r.left)/r.width*2-1,-((y-r.top)/r.height*2-1)); ray.setFromCamera(ndc,camera); const h=ray.intersectObjects(proxies,false).map(x=>x.object.userData.id); if(h[0]==='table') return h.find(i=>i==='detective'||i==='badges')||'table'; return h[0]||null; }
-let down=null, mouse=null;
-function hover(){ if(!mouse){ tipEl.style.opacity=0; return; } const id=hit(mouse.x,mouse.y); canvas.style.cursor=id?'pointer':'grab';
-  if(id){ tipEl.textContent=UI.title(id); tipEl.style.transform=`translate(${mouse.x+14}px,${mouse.y+16}px)`; tipEl.style.opacity=1; } else tipEl.style.opacity=0; }
-canvas.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY,t:performance.now()}; });
-canvas.addEventListener('pointerup',e=>{ if(!down) return; const still=Math.hypot(e.clientX-down.x,e.clientY-down.y)<7&&performance.now()-down.t<450; down=null; if(!still) return;
-  const id=hit(e.clientX,e.clientY); if(id) UI.pick(id); else { const s=UI.state(); if(s.open&&s.cur!=='overview') UI.empty(); } });
-canvas.addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse'||e.buttons){ mouse=null; tipEl.style.opacity=0; return; } mouse={x:e.clientX,y:e.clientY}; hover(); });
-canvas.addEventListener('pointerleave',()=>{ mouse=null; tipEl.style.opacity=0; });
+/* what lies under a point of the picture: a story, or the group its marker is folded into */
+function hit(x,y){ if(!marksOn||!UI.state().entered) return null; const r=canvas.getBoundingClientRect(); ndc.set((x-r.left)/r.width*2-1,-((y-r.top)/r.height*2-1)); ray.setFromCamera(ndc,camera); const h=ray.intersectObjects(proxies,false).map(x=>x.object.userData.id); if(!h.length) return null;
+  const id=h[0]==='table'?h.find(i=>i==='detective'||i==='badges')||'table':h[0]; return {id,node:NODES.find(n=>n.ids.length>1&&n.ids.includes(id))||null}; }
+let tap=null, mouse=null; const fingers=new Set();
+function hover(){ const h=mouse&&hit(mouse.x,mouse.y); canvas.style.cursor=h?'pointer':'grab'; tip(h?{text:h.node?groupName(h.node):UI.title(h.id),x:mouse.x-4,y:mouse.y}:null); }
+/* a tap is one finger that hardly moved; a drag, a pinch or a cancelled gesture never opens a story */
+canvas.addEventListener('pointerdown',e=>{ if(held) handOver(); fingers.add(e.pointerId); tap=fingers.size===1&&e.button===0?{id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}:null; });
+canvas.addEventListener('pointermove',e=>{ if(fingers.size){ if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8) tap=null; if(!tap){ if(fingers.has(e.pointerId)){ loose=true; flyS=null; } mouse=null; tip(null); canvas.style.cursor='grabbing'; } return; } if(e.pointerType==='mouse'){ mouse={x:e.clientX,y:e.clientY}; hover(); } });
+canvas.addEventListener('pointerup',e=>{ fingers.delete(e.pointerId); const t=tap; tap=null; canvas.style.cursor='grab'; if(!t||t.id!==e.pointerId||performance.now()-t.t>600) return;
+  const h=hit(e.clientX,e.clientY); if(!h) return; if(h.node) UI.group(h.node.ids,groupName(h.node),POOL.get(h.node.key).b); else UI.pick(h.id); });
+for(const ev of ['pointercancel','lostpointercapture']) canvas.addEventListener(ev,e=>{ fingers.delete(e.pointerId); if(ev==='pointercancel') tap=null; });
+canvas.addEventListener('pointerleave',()=>{ mouse=null; tip(null); });
+canvas.addEventListener('wheel',()=>{ loose=true; flyS=null; },{passive:true});
 
 /* ============================================================ sizing: keep the subject clear of the panel */
 let VW=1,VH=1, offX=0,offY=0, camDirty=true;
 function applySize(){ renderer.setPixelRatio(PXR); renderer.setSize(VW,VH,false); if(composer){ composer.setPixelRatio(PXR); composer.setSize(VW,VH); } }
-function resize(){ if(SHOT){ VW=1200; VH=630; canvas.style.width='1200px'; canvas.style.height='630px'; } else { VW=stage.clientWidth||1; VH=stage.clientHeight||1; } applySize(); camera.aspect=VW/VH; camera.fov=VW<VH?58:44; camera.updateProjectionMatrix(); camDirty=true; }
-if(window.ResizeObserver) new ResizeObserver(resize).observe(stage); else addEventListener('resize',resize); resize();
-function panelOffset(dt){ if(SHOT||panelEl.hidden){ if(offX||offY){ offX=offY=0; camera.clearViewOffset(); } return; }
-  const r=panelEl.getBoundingClientRect(), wide=VW>=860, open=!panelEl.classList.contains('shut');
-  const tx=wide&&open?(VW-r.left)/2:0, ty=wide?0:(VH-r.top)/2, k=REDUCE?1:Math.min(1,dt*5);
+/* the two stills on the entry screen are cropped like "cover"; the camera crops the same way, so the world appears exactly over them */
+function fovFor(a){ const b=a<1?.5625:16/9, f=a<1?58:44; return Math.atan(Math.tan(f*PI/360)*(a<1?b/clamp(a,b,1):b/Math.max(a,b)))*360/PI; }
+function resize(){ VW=stage.clientWidth||1; VH=stage.clientHeight||1; applySize(); camera.aspect=VW/VH; camera.fov=fovFor(VW/VH); camera.updateProjectionMatrix(); aimNow=true; if(!loose&&REG[here]&&!flyS) place(pose(here)); camDirty=true; }
+let aimNow=false;       /* move the picture beside the card at once, without gliding */
+function aim(dt){ const A=UI.area(), tx=SHOT?0:VW/2-(A.l+A.r)/2, ty=SHOT?0:VH/2-(A.t+A.b)/2, k=REDUCE||aimNow||!shown?1:Math.min(1,dt*7); aimNow=false;
   if(Math.abs(tx-offX)<.3&&Math.abs(ty-offY)<.3) return;
-  offX+=(tx-offX)*k; offY+=(ty-offY)*k;
-  if(Math.abs(offX)<.5&&Math.abs(offY)<.5) camera.clearViewOffset(); else camera.setViewOffset(VW,VH,offX,offY,VW,VH); }
+  offX+=(tx-offX)*k; offY+=(ty-offY)*k; if(Math.abs(offX)<.5&&Math.abs(offY)<.5) camera.clearViewOffset(); else camera.setViewOffset(VW,VH,offX,offY,VW,VH); }
+if(window.ResizeObserver) new ResizeObserver(resize).observe(stage); else addEventListener('resize',resize); resize();
 
 /* ============================================================ photo prints inside the world */
 const texLoader=new THREE.TextureLoader();
 function printMesh(pr,map,ratio){ const w=ratio>=1?pr.size:pr.size*ratio, h=ratio>=1?pr.size/ratio:pr.size, g=new THREE.Group();
   const back=new THREE.Mesh(white(new THREE.BoxGeometry(w+.014,h+.014,.0012)),std({color:0xefeadf,roughness:.9})); g.add(back);
   if(map){ const ph=new THREE.Mesh(white(new THREE.PlaneGeometry(w,h)),std({map,roughness:.55})); ph.position.z=.001; g.add(ph); }
-  g.matrixAutoUpdate=false; g.matrix.copy(pr.m).multiply(new THREE.Matrix4().makeTranslation(0,h/2+.007,0)); scene.add(g); pr.mesh=g; shadowsDirty(); }
+  g.matrixAutoUpdate=false; g.matrix.copy(pr.m).multiply(new THREE.Matrix4().makeTranslation(0,h/2+.007,0)); scene.add(g); pr.mesh=g; shadowsDirty(); camDirty=true; }
 function updatePrints(){ for(const id in PRINTS){ const pr=PRINTS[id]; if(pr.state) continue; const p=UI.photo(id);
     if(!p){ if(EDIT){ pr.state=2; printMesh(pr,null,1.5); } else pr.state=3; continue; }
     if(camera.position.distanceTo(pr.pos)>8&&curId!==id) continue;
@@ -615,37 +667,32 @@ const dbgEl=document.getElementById('dbg'); if(DEBUG){ dbgEl.hidden=false; windo
 
 /* ============================================================ loop */
 const clock=new THREE.Clock(), _v=new V3(), lastCam=new Float32Array(32);
-let idle=false, lastRender=0, moving=0, aoFade=0, SNOW=null, GRASS=null, running=false, built=false, aoWarm=false;
+let idle=false, lastRender=0, moving=0, aoFade=0, SNOW=null, GRASS=null, built=false, aoWarm=false;
 function camChanged(){ const a=camera.matrixWorld.elements, b=camera.projectionMatrix.elements; let ch=camDirty; for(let i=0;i<16;i++){ if(Math.abs(a[i]-lastCam[i])>1e-5||Math.abs(b[i]-lastCam[16+i])>1e-6) ch=true; lastCam[i]=a[i]; lastCam[16+i]=b[i]; } camDirty=false; return ch; }
+let resting=false, frames=0;                                   /* a dialog covers the world: nothing to draw */
 function tick(){
-  const now=performance.now();
-  idle=!flyS&&!controls.autoRotate&&now-lastInput>6000;
-  if(idle&&now-lastRender<30) return;                 /* nothing is happening: 30 fps is enough */
+  const now=performance.now(); if(resting||lost) return;
+  idle=!flyS&&now-lastInput>6000;
+  if(idle&&now-lastRender<(now-lastInput>25000?47:30)) return;      /* nothing is happening: 30 frames a second are enough, later 20 */
   const dtMs=lastRender?now-lastRender:16.7; lastRender=now;
   const dt=Math.min(.05,clock.getDelta()), t=clock.elapsedTime;
   if(flyS){ const k=Math.min(1,(now-flyS.s)/flyS.d), e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
-    if(flyS.via){ const u=1-e; camera.position.set(0,0,0).addScaledVector(flyS.p0,u*u).addScaledVector(flyS.via,2*u*e).addScaledVector(flyS.p1,e*e); } else camera.position.lerpVectors(flyS.p0,flyS.p1,e);
-    controls.target.lerpVectors(flyS.t0,flyS.t1,e); if(k>=1) flyS=null; }
+    camera.position.lerpVectors(flyS.p0,flyS.p1,e); controls.target.lerpVectors(flyS.t0,flyS.t1,e); if(k>=1){ flyS=null; camDirty=true; } }
   controls.update();
   /* stay inside the world and above the snow */
   const tg=controls.target, tr2=Math.hypot(tg.x,tg.z); if(tr2>60){ tg.x*=60/tr2; tg.z*=60/tr2; } tg.y=clamp(tg.y,H(tg.x,tg.z)-.5,H(tg.x,tg.z)+14);
   const fl=H(camera.position.x,camera.position.z)+.35; if(camera.position.y<fl) camera.position.y=fl;
-  panelOffset(dt); camera.updateMatrixWorld();
-  const changed=camChanged();
+  aim(dt); camera.updateMatrixWorld();
+  const changed=camChanged(), aoDue=aoPass&&TIERS[tier].ao&&aoWarm&&!aoPass.enabled&&now-moving>300; if(REDUCE&&!changed&&!renderer.shadowMap.needsUpdate&&!aoDue) return;      /* nothing moves by itself in this mode */
   if(!REDUCE) for(const f of TICK) f(t,dt);
   /* AO only when the camera rests: off while moving, back 0.3 s after it stops, faded in over 0.4 s */
   if(aoPass){ if(changed) moving=now; const rest=now-moving, want=TIERS[tier].ao&&aoWarm&&(rest>300||SHOT);
-    if(!want){ aoPass.enabled=false; aoFade=0; } else { aoPass.enabled=true; aoFade=SHOT?1:Math.min(1,aoFade+dt/.4); aoPass.blendIntensity=aoFade; } }
-  renderer.info.reset();
+    if(!want){ aoPass.enabled=false; aoFade=0; } else { aoPass.enabled=true; aoFade=SHOT||REDUCE?1:Math.min(1,aoFade+dt/.4); aoPass.blendIntensity=aoFade; } }
+  frames++; renderer.info.reset();
   /* with a composer every frame goes through it, on every level: drawing straight to the screen would need a second set of shaders */
   if(composer){ smaaPass.enabled=tier!=='low'; composer.render(dt); } else renderer.render(scene,camera);
   if(changed){
-    for(const m of MARKS){ _v.copy(m.p).project(camera); const ok=_v.z<1&&Math.abs(_v.x)<1.05&&Math.abs(_v.y)<1.05;
-      if(!ok){ if(m.vis!==false){ m.el.style.display='none'; m.vis=false; } continue; }
-      if(m.vis!==true){ m.el.style.display='block'; m.vis=true; }
-      const d=camera.position.distanceTo(m.p); m.el.style.opacity=clamp(1.15-d/60,.3,.95).toFixed(2);
-      m.el.style.transform=`translate(${((_v.x*.5+.5)*VW).toFixed(1)}px,${((-_v.y*.5+.5)*VH).toFixed(1)}px)`; }
-    if(mouse) hover();
+    drawMarks(); if(mouse) hover();
     updatePrints();
   }
   const cpu=performance.now()-now; govern(dtMs,cpu);
@@ -654,22 +701,33 @@ function tick(){
 function startLoop(){ if(running) return; running=true; clock.getDelta(); lastRender=0; renderer.setAnimationLoop(tick); }
 document.addEventListener('visibilitychange',()=>{ if(!running) return; if(document.hidden) renderer.setAnimationLoop(null); else { clock.getDelta(); lastRender=0; renderer.setAnimationLoop(tick); } });
 
-/* the workshop is ready: show the first frame and let the visitor in while the far zones are still being built */
+/* The workshop is ready. A shader is really built only when it draws for the first time, and that used to freeze the page right after
+   it said "ready". So the first frame is drawn while the still picture is on screen, and shown when the GPU reports it is done. */
+const gpuDone=()=>new Promise(res=>{ const gl=renderer.getContext(); if(!gl.fenceSync) return res(); const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0); gl.flush(); const t0=performance.now();
+  const look=()=>{ if(lost||performance.now()-t0>9000) return res(); const r=gl.clientWaitSync(f,0,0); if(r===gl.ALREADY_SIGNALED||r===gl.CONDITION_SATISFIED){ gl.deleteSync(f); res(); } else setTimeout(look,12); }; setTimeout(look,4); });
+const learn=()=>{ for(const p of renderer.info.programs){ p.getUniforms(); p.getAttributes(); } };      /* the answers a shader needs, asked before anything is drawn */
+function drawOnce(){ aim(0); controls.update(); camera.updateMatrixWorld(); renderer.info.reset(); if(composer){ smaaPass.enabled=tier!=='low'; composer.render(.016); } else renderer.render(scene,camera); }
 async function firstFrame(){
-  const t0=performance.now(); await Promise.all([warmP,noiseP]); scene.remove(warmG); _gpu+=performance.now()-t0;
-  shadowsDirty(); startLoop();
-  window.__world={ fly, setCurrent:id=>{ setCurrent(id); camDirty=true; }, relabel, entered:()=>{ if(!REDUCE&&UI.state().cur==='overview') controls.autoRotate=true; lastInput=performance.now(); } };
-  UI.ready('first'); window.__perf={first:Math.round(performance.now()),steps:STEPS};
+  const t0=performance.now(); await Promise.all([warmP,noiseP]); gate=new Promise(r=>{ openGate=()=>{ gate=null; r(); }; }); learn(); _gpu+=performance.now()-t0; await new Promise(r=>setTimeout(r));
+  const want=UI.state().cur; if(REG[want]){ here=want; place(pose(want)); }
+  /* one kind of material at a time, so the buttons on the entry screen answer in between */
+  const rest=scene.children.filter(o=>o!==warmG&&!o.isLight&&o.visible); for(const o of rest) o.visible=false; warmG.visible=true; const kinds=[...warmG.children]; shadowsDirty();
+  for(const k of kinds){ for(const q of kinds) q.visible=q===k; drawOnce(); await gpuDone(); await new Promise(r=>setTimeout(r)); if(lost) return openGate(); }
+  for(const o of rest) o.visible=true; scene.remove(warmG); shadowsDirty(); drawOnce(); await gpuDone(); if(lost) return openGate();
+  window.__world={ fly, layout, setCurrent, rest:on=>{ resting=on; if(!on){ lastRender=0; clock.getDelta(); } camDirty=true; }, lite:on=>{ tierLocked=on; setTier(on?'low':MOBILE?'med':'high'); }, entered:()=>{ lastInput=performance.now(); camDirty=true; },
+    /* for the tests in tools/test */
+    busy:()=>!!flyS||veil.classList.contains('on'), at:()=>here, dist:()=>camera.position.distanceTo(controls.target), pose:()=>[...camera.position.toArray(),...controls.target.toArray()].map(v=>+v.toFixed(3)), frames:()=>frames, memory:()=>({...renderer.info.memory,programs:renderer.info.programs.length}),
+    where:id=>{ const v=REG[id].boxC.clone().project(camera); return [(v.x*.5+.5)*VW,(-v.y*.5+.5)*VH]; }, view:(turn,zoom)=>{ const p=pose('overview'), o=p.cam.clone().sub(p.look).multiplyScalar(zoom).applyAxisAngle(new V3(0,1,0),turn); loose=true; place({cam:o.add(p.look),look:p.look}); } };
+  /* a link straight to a far place (the yurt, the slope): the picture opens when that place is built */
+  if(!REG[want]&&UI.state().cur!=='overview'){ openGate(); await new Promise(r=>{ whenThere=r; }); }
+  const now=UI.state().cur; if(REG[now]){ here=now; place(pose(now)); } shown=true; shadowsDirty(); aimNow=true; startLoop();
+  UI.ready('first'); window.__perf={first:Math.round(performance.now()),steps:STEPS}; requestAnimationFrame(()=>setTimeout(openGate));
 }
-/* ?shot=1: one clean 1200x630 frame of the overview, saved as PNG (for og.jpg) */
-function shoot(){ camera.position.copy(REG.overview.cam); controls.target.copy(REG.overview.look); controls.update(); camera.clearViewOffset(); camera.updateMatrixWorld(); shadowsDirty();
-  for(let i=0;i<3;i++){ renderer.info.reset(); if(composer) composer.render(.016); else renderer.render(scene,camera); }
-  try{ const a=document.createElement('a'); a.download='og.png'; a.href=canvas.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
-  window.__shot=true; }
+let whenThere=null;
 
 /* ============================================================ zones and props */
 const PR={T:[],O:[],K:[]};
-const WD={deck:0x6b4c32,dark:0x4a3423,table:0x9a7650,pale:0xb99872,chair:0x8a6a48};
+const WD={deck:0x6b4c32,dark:0x4a3423,table:0x7a5c3e,pale:0xb99872,chair:0x8a6a48};
 const tint=(c,v=.1)=>{ _col.set(c).multiplyScalar(1+rr(-v,v)); return _col.getHex(); };
 const vb=(w,h,d,x,y,z,c,o={})=>bx('wood',h,w,d,x,y,z,c,Object.assign({rz:PI/2},o));   /* upright timber, grain running up */
 
@@ -721,7 +779,7 @@ await pause('workshop',.36);
 push(-.9,0,-.3);
   bx('wood',3.6,.05,.95,0,.755,0,WD.table); bx('wood',3.6,.052,.045,0,.755,.455,0xbb9d78); bx('wood',3.6,.052,.045,0,.755,-.455,0xb79873);
   for(const x of [-1.45,1.45]){ vb(.07,.73,.07,x,.365,-.36,WD.dark,{rx:.0}); vb(.07,.73,.07,x,.365,.36,WD.dark); bx('wood',.07,.07,.8,x,.2,0,WD.dark); } bx('wood',2.9,.07,.05,0,.2,0,WD.dark);
-  const seats=[[-1.2,-.85,0],[0,-.95,0,0x7a2f2a],[1.2,-1.1,0],[-1.2,.9,PI,0x2f4a66],[0,1.15,PI],[1.25,.88,PI],[-2.3,.05,PI/2,0xa8853a],[2.35,-.1,-PI/2]];
+  const seats=[[-1.2,-.85,0],[0,-.95,0,0x46525c],[1.2,-1.1,0],[-1.2,.9,PI,0x2f4a66],[0,1.15,PI],[1.25,.88,PI],[-2.3,.05,PI/2,0xa8853a],[2.35,-.1,-PI/2]];
   for(const s of seats) chair(s[0],s[1],s[2],{jacket:s[3]});
   const T=.78;
   bx('paint',.14,.006,.09,-.15,T+.003,.02,0x1d5236,{ry:.3}); for(let i=0;i<4;i++) bx('paint',.022,.007,.022,-.19+i*.03,T+.009,.02+i*.012,0x101012,{ry:.3}); bx('metal',.05,.012,.008,-.11,T+.011,.055,0xc9c9c9,{ry:.3});
@@ -734,7 +792,7 @@ push(-.9,0,-.3);
   bx('paint',.31,.006,.215,-.85,T+.003,.12,0x26303e,{ry:.15}); sheet(UA.hwA,-.925,T+.008,.108,.15,.148,.21); sheet(UA.hwA,-.775,T+.008,.131,.15,.148,.21);
   cy('paint',.004,.004,.17,-.7,T+.012,.13,0xd6b23a,{rz:PI/2,ry:.9});
   sheet(UA.hwB,1.0,T+.002,-.18,-.3,.148,.21); sheet(UA.hwC,.95,T+.002,.22,.5,.148,.21); cy('paint',.004,.004,.15,1.12,T+.006,-.2,0x2a2a2a,{rz:PI/2,ry:-.4});
-  mug(-1.25,T,-.3,0x9aa7b4); mug(-.1,T,-.32,0xd9d2c4); mug(1.15,T,-.33,0x7a2f2a); mug(-1.2,T,.3,0xd9d2c4); mug(.25,T,.33,0x4a5d4a,{level:.035,steam:false,tea:0x4a2f1a}); mug(1.3,T,.28,0xc9a25a); mug(-1.65,T,.02,0x9aa7b4); mug(1.62,T,-.05,0xd9d2c4);
+  mug(-1.25,T,-.3,0x9aa7b4); mug(-.1,T,-.32,0xd9d2c4); mug(1.15,T,-.33,0x7a2f2a); mug(-1.2,T,.3,0xd9d2c4); mug(.56,T,-.36,0x4a5d4a,{level:.035,steam:false,tea:0x4a2f1a}); mug(1.3,T,.28,0xc9a25a); mug(-1.65,T,.02,0x9aa7b4); mug(1.62,T,-.05,0xd9d2c4);
   sp('fabric',1,.62,T+.02,.3,0x8a3a2e,{sx:.05,sy:.022,sz:.085,ry:.4}); sp('fabric',1,.72,T+.022,.27,0x8a3a2e,{sx:.05,sy:.022,sz:.085,ry:-.3}); sp('fabric',1,.585,T+.02,.26,0x8a3a2e,{sx:.02,sy:.016,sz:.035});
   cy('paint',.008,.008,.11,-.42,T+.008,-.3,0xb3261e,{rz:PI/2,ry:.2}); cy('metal',.003,.003,.1,-.52,T+.008,-.32,0xb0b0b0,{rz:PI/2,ry:.2});
   sp('fabric',1,1.7,.24,.62,0x39424e,{sx:.17,sy:.24,sz:.12}); sp('fabric',1,1.7,.18,.74,0x2f3742,{sx:.12,sy:.12,sz:.05}); tr('fabric',.11,.015,1.7,.3,.52,0x23292f,{ry:PI/2,sy:1.4});
@@ -743,7 +801,7 @@ push(-.9,0,-.3);
   /* 2: a phone face up on the table, one unread message */
   push(.03,T,.21,-.22); bx('paint',.082,.009,.168,0,.0045,0,0x07080c); bx('ember',.074,.0012,.158,0,.0096,0,0x0b1330); bx('ember',.04,.0012,.011,0,.0104,-.045,0xc9d2ee); bx('ember',.024,.0012,.003,0,.0104,-.057,0x5d6a94); bx('ember',.064,.0012,.02,0,.0104,.038,0x3a4877); bx('ember',.01,.0012,.01,-.024,.0112,.038,0x5aa0ff); bx('ember',.03,.0012,.0025,.004,.0112,.034,0xe6ecff); bx('ember',.036,.0012,.0025,.007,.0112,.041,0xaab6da); pop();
   anchor('detective',.17,T,.12,-.12,-.24,.13);
-  reg('detective',{cam:[.5,1.42,1.0],look:[.1,.78,.1],m:[.03,.95,.21],box:[.06,.82,.2,.3,.12,.26]});
+  reg('detective',{cam:[.3,1.27,.8],look:[.085,.78,.165],m:[.03,.95,.21],box:[.06,.82,.2,.3,.12,.26]});
   /* 3: two conference badges with their cords */
   for(const [x,z,ry,c,c2] of [[1.33,.02,.35,0x2f6fb0,0xe9e6dc],[1.47,.1,-.2,0xb23a35,0xf2efe6]]){ push(x,T,z,ry);
     bx('paper',.086,.0024,.124,0,.0014+(x>1.4?.003:0),0,c2); bx('paint',.086,.0026,.026,0,.0018+(x>1.4?.003:0),-.049,c); bx('paint',.05,.0026,.006,0,.0018+(x>1.4?.003:0),-.006,0x33363d); bx('paint',.034,.0026,.004,0,.0018+(x>1.4?.003:0),.01,0x8a8d94); bx('metal',.014,.004,.008,0,.003,-.066,0xb8bcc2);
@@ -825,6 +883,7 @@ let LEDW;
   /* the device itself, on a crate at the corner of the deck, its hose in a bucket: a clear container with an Arduino, a small pump and the chamber the sample is pumped into */
   push(-4.95,0,2.35,.95);
     bx('wood',.5,.34,.36,0,.17,0,tint(WD.pale)); bx('paint',.46,.008,.3,0,.344,0,0x9aa0a8); bx('clear',.46,.2,.3,0,.448,0,0xdfe8f0);
+    for(const sx of [-1,1]) for(const sz of [-1,1]) bx('gloss',.007,.2,.007,sx*.23,.448,sz*.15,0xcfd8e0); for(const y of [.351,.547]){ for(const sz of [-1,1]) bx('gloss',.467,.007,.007,0,y,sz*.15,0xcfd8e0); for(const sx of [-1,1]) bx('gloss',.007,.007,.3,sx*.23,y,0,0xcfd8e0); }      /* thin edges: a clear box is seen by them */
     for(const [x,z] of [[-.23,-.15],[.23,-.15],[-.23,.15],[.23,.15]]) bx('paint',.008,.2,.008,x,.448,z,0xcfd6dc);
     /* Arduino */
     bx('paint',.11,.005,.08,-.14,.351,.03,0x0f6b75); bx('paint',.085,.01,.006,-.135,.359,.066,0x111214); bx('paint',.085,.01,.006,-.135,.359,-.006,0x111214);
@@ -897,7 +956,7 @@ push(1.3,0,-3.2);
   push(1.75,0,.25); bx('wood',.62,.03,.5,0,.7,0,WD.pale); for(const [x,z] of [[-.27,-.21],[.27,-.21],[-.27,.21],[.27,.21]]) vb(.04,.69,.04,x,.345,z,WD.dark);
     bx('paper',.21,.07,.297,-.08,.75,0,0xefece2,{ry:.1}); sheet(UA.past,-.08,.786,0,.1); sheet(UA.past,.18,.717,.06,-.35); cy('paint',.005,.005,.14,.2,.724,-.12,0xb3261e,{rz:PI/2,ry:.7}); pop();
   anchor('alevels',1.98,.717,.4,-.3,-.24);
-  reg('alevels',{cam:[.35,1.6,3.9],look:[.35,1.25,0],m:[0,2.3,.05],box:[.3,1.3,.1,3.6,1.7,.7]});
+  reg('alevels',{cam:[.1,1.6,3.9],look:[-.12,1.3,0],m:[0,2.3,.05],box:[.3,1.3,.1,3.6,1.7,.7]});
 }
 pop();
 push(4.75,0,-3.05);
@@ -910,7 +969,7 @@ push(4.75,0,-3.05);
   bx('wood',.09,.07,.14,.5,.92,-.12,0x8a5a34); cy('wood',.014,.014,.26,.5,.92,.06,0x9a7650,{rx:PI/2}); bx('metal',.2,.003,.03,-.1,.887,-.18,0x9a9da4); bx('wood',.03,.012,.12,-.19,.891,-.13,0x7a4a2a);
   cy('wood',.011,.011,.1,.12,.895,.19,0x7a4a2a,{rz:PI/2}); bx('metal',.11,.003,.016,.22,.895,.19,0xb0b3b8);
   anchor('carpenter',-.62,.885,-.14,.3,-.2);
-  reg('carpenter',{cam:[-.95,1.65,1.95],look:[0,.88,0],m:[0,1.3,0],box:[0,.6,0,1.7,1.3,.9]});
+  reg('carpenter',{cam:[-.95,1.65,1.95],look:[0,.88,0],m:[0,1.0,0],box:[0,.6,0,1.7,1.3,.9]});
 }
 pop();
 
@@ -974,9 +1033,12 @@ withSeed(20270401,()=>{
   const free=(x,z,gap)=>{ if(Math.abs(x)<6.5&&Math.abs(z)<4.25) return false; if(season(x,z)<.8) return false; if(Math.hypot(x-ZONE.yurt[0],z-ZONE.yurt[1])<3.5||Math.hypot(x+13.2,z-.6)<2.6) return false; if(Math.hypot(x-ZONE.circle[0],z-ZONE.circle[1])<3.6) return false; for(const p of walkPts) if(Math.abs(p.x-x)<gap&&Math.abs(p.z-z)<gap) return false; return true; };
   const sow=(geo,n,place,look)=>{ const im=new THREE.InstancedMesh(geo,floraM,n); let k=0, guard=0; while(k<n&&guard++<n*6){ const [x,z]=place(); if(!free(x,z,.75)) continue; const [w,h]=look(c,x,z); im.setMatrixAt(k,mat4(x,H(x,z)-.03,z,rr(0,PI),0,0,w,h,w)); im.setColorAt(k++,c); }
     im.userData.full=k; im.count=k; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); NOAO.push(im); return im; };
-  GRASS=sow(cards([0,1]),TIERS[MOBILE?'med':'high'].grass,()=>{ const a=rr(0,6.3), r=4+Math.pow(rng(),.9)*32; return [Math.cos(a)*r-2,Math.sin(a)*r+4]; },(c,x,z)=>{ const h=rr(.12,.34)*(.6+fbm(x*.15,z*.15,2)); c.setHSL(rr(.14,.2),rr(.25,.5),rr(.66,.9)); return [h*rr(1.2,2.2),h]; });
+  /* the grass is counted apart: a phone has less of it, but every flower stands in the same place everywhere */
+  const flowerSeed=_seed; GRASS=sow(cards([0,1]),TIERS[MOBILE?'med':'high'].grass,()=>{ const a=rr(0,6.3), r=4+Math.pow(rng(),.9)*32; return [Math.cos(a)*r-2,Math.sin(a)*r+4]; },(c,x,z)=>{ const h=rr(.12,.34)*(.6+fbm(x*.15,z*.15,2)); c.setHSL(rr(.14,.2),rr(.25,.5),rr(.66,.9)); return [h*rr(1.2,2.2),h]; });
   GRASS.count=Math.min(GRASS.userData.full,TIERS[tier].grass);
-  const beds=[]; while(beds.length<22){ const a=rr(0,6.3), r=rr(8,27), x=Math.cos(a)*r-2, z=Math.sin(a)*r+4; if(free(x,z,1.2)) beds.push([x,z,rr(.8,2.2)]); }
+  _seed=flowerSeed+77;
+  /* daisies and tulips by turns; the first beds are placed by hand, near the workshop and the path */
+  const beds=[[2.6,10.5,1.7],[6.2,7.8,1.5],[-6.2,10.2,1.5],[-13,6.8,2.1],[.6,15.5,1.8],[-4,13.6,1.3],[-13.8,1.8,1.4],[4.6,13.4,1.3]]; while(beds.length<22){ const a=rr(0,6.3), r=rr(8,27), x=Math.cos(a)*r-2, z=Math.sin(a)*r+4; if(free(x,z,1.2)) beds.push([x,z,rr(.8,2.2)]); }
   for(const q of [2,3]) sow(cards([q,q]),q===2?300:170,()=>{ const b=beds[(Math.floor(rng()*11)*2+q)%22], a=rr(0,6.3), r=Math.sqrt(rng())*b[2]; return [b[0]+Math.cos(a)*r,b[1]+Math.sin(a)*r]; },c=>{ const h=rr(.24,.4); c.setHSL(.1,.2,rr(.92,1)); return [h,h]; });
   /* flat stones along the trails, up to where the snow begins */
   const keepM=M4; M4=new THREE.Matrix4();
@@ -1085,7 +1147,7 @@ let HOLO=null;
   cy('metal',.3,.34,.08,0,.04,0,0x2a2c31,{seg:32}); tr('metal',.3,.012,0,.08,0,0x55595f,{rx:PI/2,seg:32}); cy('ember',.24,.24,.006,0,.083,0,0x5fe0ff,{seg:32});
   HOLO=W(0,0,0);
   anchor('yurt',-2.72,1.15,-.95,PI/2,0,.34);
-  reg('yurt',{cam:[2.4,1.42,-.05],look:[0,1.0,0],via:[5.4,1.55,-.25],m:[3.1,2.45,0],box:[0,1.6,0,6.6,3.3,6.6]});
+  reg('yurt',{cam:[2.4,1.42,-.05],look:[0,1.0,0],m:[3.1,2.45,0],box:[0,1.6,0,6.6,3.3,6.6]});
   pop(); }
 
 await flush('yurt',false); await pause('circle',.74);
@@ -1257,12 +1319,12 @@ TICK.push(t=>{ LIGHTS.stove.intensity=7*(.82+.12*Math.sin(t*9.1)+.08*Math.sin(t*
 await firstP;
 makeGlows(); buildMarkers(); shadowsDirty();
 if(pendingFly) fly(pendingFly);
-built=true; perf.warm=0; perf.warmSum=0;
+built=true; perf.warm=0; perf.warmSum=0; if(whenThere) whenThere();
 UI.ready('all'); STEPS.push(Math.round(performance.now()-_pt-_gpu)); if(window.__perf) window.__perf.all=Math.round(performance.now());
 /* the ambient-occlusion shaders are built last and in the background; AO stays off until they are ready */
 let aoP=Promise.resolve();
 if(aoPass){ const quads=new THREE.Group(), over=new THREE.Group();
   for(const m of [aoPass.gtaoMaterial,aoPass.pdMaterial,aoPass.depthRenderMaterial,aoPass.copyMaterial,aoPass.blendMaterial]) if(m) quads.add(stub(m));
   over.add(stub(aoPass.normalMaterial),stub(aoPass.normalMaterial,true));
-  aoP=Promise.all([compileFor(quads),compileFor(over,scene)]).then(()=>{ aoWarm=true; camDirty=true; }); }
-if(SHOT){ await aoP; await pause(); await pause(); shoot(); }
+  aoP=Promise.all([compileFor(quads),compileFor(over,scene)]).then(()=>{ learn(); aoWarm=true; camDirty=true; }); }
+if(SHOT){ await aoP; setTimeout(()=>{ window.__shot=true; },900); }
