@@ -27,29 +27,36 @@ function rawH(x,z){
   h-=2.4*Math.exp(-Math.pow((x-(21+.15*z))/3.2,2));
   h+=(fbm(x*.02+3.1,z*.02+7.7,4)-.5)*3+(fbm(x*.11,z*.11,3)-.5)*.3;
   var r=Math.hypot(x,z);
-  if(r>140){ var m=sstep(140,2200,r), ds=z/r, vf=1-.78*sstep(.5,.95,ds)*(1-sstep(1700,2600,r)); h+=m*vf*(ridged(x*.0009,z*.0009,5)*680+90*sstep(300,2000,r)); }
+  if(r>140){ var m=sstep(140,2200,r), ds=z/r, vf=1-.78*sstep(.5,.95,ds)*(1-sstep(1700,2600,r)); h+=m*vf*(ridged(x*.0009,z*.0009,5)*560+70*sstep(300,2000,r)); }
   return h;
 }
 var PADS=[[0,0,8.5,15],[ZONE.yurt[0],ZONE.yurt[1],4.6,8.5],[ZONE.circle[0],ZONE.circle[1],4.4,8],[ZONE.lift[0]-1,ZONE.lift[1]+1,3.6,7],[ZONE.fork[0],ZONE.fork[1],2.6,6]].map(function(p){ return {x:p[0],z:p[1],r0:p[2],r1:p[3],h:rawH(p[0],p[1])}; });
 function H(x,z){ var h=rawH(x,z); for(var i=0;i<PADS.length;i++){ var p=PADS[i], d=Math.hypot(x-p.x,z-p.z); if(d<p.r1) h+=(p.h-h)*(1-sstep(p.r0,p.r1,d)); } return h; }
 
+/* Two seasons. 1 is spring (the workshop, the yurt, the circle, the valley), 0 is winter (the lift and the ski slope).
+   The border runs diagonally between the workshop and the lift; the further away, the wider and the more ragged it is. */
+var EDGE={x:6.2,z:-7,nx:-.85,nz:.53};
+function edge(x,z){ return (x-EDGE.x)*EDGE.nx+(z-EDGE.z)*EDGE.nz; }
+function season(x,z){ var r=Math.hypot(x,z), d=edge(x,z)+(fbm(x*.09+5,z*.09+1,3)-.5)*3+(fbm(x*.012+2,z*.012+8,3)-.5)*.5*Math.max(0,r-25), w=1.5+r*.02; return sstep(-w,w,d); }
+
 /* One warped grid: dense near the workshop, sparse out to 3 km. Returns typed arrays. */
 function build(N){
-  var warp=function(u){ var a=Math.abs(u); return (u<0?-1:1)*(70*a+2930*Math.pow(a,5)); };
-  var V=(N+1)*(N+1), pos=new Float32Array(V*3), nor=new Float32Array(V*3), col=new Float32Array(V*3), uv=new Float32Array(V*2), idx=new Uint32Array(N*N*6), i,j,k;
+  var warp=function(u){ var a=Math.abs(u); return (u<0?-1:1)*(70*a+2930*Math.pow(a,4)); };
+  var V=(N+1)*(N+1), pos=new Float32Array(V*3), nor=new Float32Array(V*3), mix=new Float32Array(V*3), uv=new Float32Array(V*2), idx=new Uint32Array(N*N*6), i,j,k;
   for(j=0;j<=N;j++){ var z=warp(j/N*2-1); for(i=0;i<=N;i++){ var x=warp(i/N*2-1); k=j*(N+1)+i; pos[k*3]=x; pos[k*3+1]=H(x,z); pos[k*3+2]=z; uv[k*2]=x/160+.5; uv[k*2+1]=1-(z/160+.5); } }
   var q=0; for(j=0;j<N;j++) for(i=0;i<N;i++){ var a=j*(N+1)+i, b=a+1, c=a+N+1, d=c+1; idx[q++]=a; idx[q++]=c; idx[q++]=b; idx[q++]=b; idx[q++]=c; idx[q++]=d; }
   for(q=0;q<idx.length;q+=3){ var A=idx[q]*3, B=idx[q+1]*3, C=idx[q+2]*3;
     var e1x=pos[B]-pos[A], e1y=pos[B+1]-pos[A+1], e1z=pos[B+2]-pos[A+2], e2x=pos[C]-pos[A], e2y=pos[C+1]-pos[A+1], e2z=pos[C+2]-pos[A+2];
     var nx=e1y*e2z-e1z*e2y, ny=e1z*e2x-e1x*e2z, nz=e1x*e2y-e1y*e2x;
     nor[A]+=nx; nor[A+1]+=ny; nor[A+2]+=nz; nor[B]+=nx; nor[B+1]+=ny; nor[B+2]+=nz; nor[C]+=nx; nor[C+1]+=ny; nor[C+2]+=nz; }
-  /* linear-light colours of snow, rock and far forest */
-  var s2l=function(v){ v/=255; return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4); }, rgb=function(r,g2,b){ return [s2l(r),s2l(g2),s2l(b)]; };
-  var cs=rgb(0xe6,0xec,0xf8), cr=rgb(0x3b,0x40,0x52), cf=rgb(0x16,0x24,0x2a), y0=H(0,0);
+  /* what the ground is made of: spring, bare rock, far forest. The colours are mixed in the ground shader (world.js) */
+  var y0=H(0,0);
   for(k=0;k<V;k++){ var X=pos[k*3], Y=pos[k*3+1], Z=pos[k*3+2], l=Math.hypot(nor[k*3],nor[k*3+1],nor[k*3+2])||1; nor[k*3]/=l; nor[k*3+1]/=l; nor[k*3+2]/=l;
-    var nyy=nor[k*3+1], r=Math.hypot(X,Z), rock=sstep(.74,.56,nyy)*sstep(120,420,r)*.9, forest=sstep(.47,.58,fbm(X*.004+9,Z*.004+2,3))*sstep(150,380,r)*(1-sstep(260,620,Y-y0))*sstep(.55,.82,nyy)*.88;
-    for(var t=0;t<3;t++){ var v=lerp(cs[t],cf[t],forest); col[k*3+t]=lerp(v,cr[t],rock); } }
-  return {pos:pos,nor:nor,col:col,uv:uv,idx:idx};
+    var nyy=nor[k*3+1], r=Math.hypot(X,Z), dy=Y-y0;
+    mix[k*3]=season(X,Z)*(1-sstep(35,230,dy+(fbm(X*.006+4,Z*.006+6,4)-.5)*150));      /* snow stays on the tops */
+    mix[k*3+1]=sstep(.74,.56,nyy)*sstep(120,420,r)*.9;
+    mix[k*3+2]=sstep(.47,.58,fbm(X*.004+9,Z*.004+2,3))*sstep(150,380,r)*(1-sstep(260,620,dy))*sstep(.55,.82,nyy)*.88; }
+  return {pos:pos,nor:nor,mix:mix,uv:uv,idx:idx};
 }
 
 /* ---------- surface textures: wood grain, snow ripples, weave, felt, brushed metal ----------
@@ -85,8 +92,12 @@ function textures(part){
     for(var j=0;j<s;j++) for(i=0;i<s;i++){ var u=(i+.5)/s, v=(j+.5)/s; q=(j*s+i)*4;
       var f=c8(.8+.2*tfbm(u*32,v*32,32)); felt[q]=felt[q+1]=felt[q+2]=f; felt[q+3]=255;
       var g2=(95+70*tfbm(u*16,v*16,16))/255+(tvn(u*8,v*256,256)-.5)*.16+(tvn(u*200,v*6,200)-.5)*.1; scratch[q]=0; scratch[q+1]=c8(g2); scratch[q+2]=255; scratch[q+3]=255; }
-    out.weaveN=normals(field(s,weaveH),s,.7); out.feltT=felt; out.scratchT=scratch; }
+    out.weaveN=normals(field(s,weaveH),s,.7); out.feltT=felt; out.scratchT=scratch;
+    /* soft tiling noise for the ground, one size per channel, so the shader reads it instead of computing it on every pixel */
+    var nz=new Uint8Array(s*s*4); for(j=0;j<s;j++) for(i=0;i<s;i++){ u=i/s; v=j/s; q=(j*s+i)*4; var st=function(x){ return c8((x-.5)*1.7+.5); };
+      nz[q]=st(tfbm(u*8,v*8,8)); nz[q+1]=st(tfbm(u*32+5,v*32+9,32)); nz[q+2]=c8(th(i*.137+.1,j*.211+.3)); nz[q+3]=st(tfbm(u*4+3,v*4+1,4)); }
+    out.noiseT=nz; }
   return out;
 }
-g.TERRAIN={H:H,rawH:rawH,fbm:fbm,ZONE:ZONE,PATHS:PATHS,build:build,textures:textures};
+g.TERRAIN={H:H,rawH:rawH,fbm:fbm,ZONE:ZONE,PATHS:PATHS,season:season,edge:edge,build:build,textures:textures};
 })(typeof self!=="undefined"?self:this);

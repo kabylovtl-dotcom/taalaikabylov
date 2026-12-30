@@ -139,7 +139,7 @@ window.__ui={
   moved:function(){ if(!touched&&entered){ touched=true; if(cur==="overview"&&open){ open=false; render(); } } },
   state:function(){ return {cur:cur,open:open,entered:entered}; },
   progress:function(key,frac){ stageKey=key; $("bar").style.transform="scaleX("+Math.max(0,Math.min(1,frac)).toFixed(3)+")"; stageLabel(); },
-  ready:function(kind){ if(kind==="first"){ firstReady=true; $("enter").disabled=false; if(SHOT){ entered=true; document.body.classList.add("in"); $("intro").hidden=true; } } else { stageKey="done"; $("bar").style.transform="scaleX(1)"; stageLabel(); setTimeout(function(){ $("load").style.visibility="hidden"; },900); } },
+  ready:function(kind){ if(kind==="first"){ firstReady=true; $("gl").classList.add("on"); $("enter").disabled=false; if(SHOT){ entered=true; document.body.classList.add("in"); $("intro").hidden=true; } } else { stageKey="done"; $("bar").style.transform="scaleX(1)"; stageLabel(); setTimeout(function(){ $("load").style.visibility="hidden"; },900); } },
   fail:function(){ failed=true; $("load").hidden=true; $("enter").hidden=true; $("ihow").textContent=L().ui.fail; for(var k in TEXT) TEXT[k].ui.how=TEXT[k].ui.fail; },
   slow:function(){ if(entered) $("slow").hidden=false; }
 };

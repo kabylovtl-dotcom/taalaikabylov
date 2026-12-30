@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Taalai Kabylov: A workshop without walls</title>
-<meta name="description" content="A snowy slope in Kyrgyzstan with an open workshop on it. Walk around and see what I have been building, and who it was for.">
+<meta name="description" content="An open workshop on a slope in Kyrgyzstan, half spring and half winter. Walk around and see what I have been building, and who it was for.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Taalai Kabylov: A workshop without walls">
-<meta property="og:description" content="A snowy slope in Kyrgyzstan with an open workshop on it. Walk around and see what I have been building, and who it was for.">
+<meta property="og:description" content="An open workshop on a slope in Kyrgyzstan, half spring and half winter. Walk around and see what I have been building, and who it was for.">
 <meta property="og:image" content="https://taalaikabylov.xyz/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Taalai Kabylov: A workshop without walls">
-<meta name="twitter:description" content="A snowy slope in Kyrgyzstan with an open workshop on it. Walk around and see what I have been building, and who it was for.">
+<meta name="twitter:description" content="An open workshop on a slope in Kyrgyzstan, half spring and half winter. Walk around and see what I have been building, and who it was for.">
 <meta name="twitter:image" content="https://taalaikabylov.xyz/og.jpg">
 <link rel="canonical" href="https://taalaikabylov.xyz/">
 <meta property="og:url" content="https://taalaikabylov.xyz/">
@@ -21,18 +21,36 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Taalai Kabylov","url":"https://taalaikabylov.xyz/","description":"Student engineer from Kyrgyzstan who builds things for people: a game about online recruitment, a sewage sampler for drug prevention, a home-made IEC fusor, an AR science lab for schools, a ski-slope safety app.","homeLocation":{"@type":"Country","name":"Kyrgyzstan"}}
 </script>
+<link rel="preload" as="image" href="poster.jpg" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- the fonts must not hold up the first screen: the page shows at once and switches to them when they arrive -->
+<script>window.__fontCss=new Promise(function(r){window.__fontOk=r;});</script>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Golos+Text:wght@400;500;600&family=Prata&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all';__fontOk()">
 <script type="importmap">
 {"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}
 </script>
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/addons/controls/OrbitControls.js">
-<link rel="modulepreload" href="vendor/addons/objects/Sky.js">
 <link rel="modulepreload" href="vendor/addons/utils/BufferGeometryUtils.js">
+<!-- computers only; without these lines the files below would be found one after another -->
+<link rel="modulepreload" href="vendor/addons/postprocessing/EffectComposer.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/postprocessing/RenderPass.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/postprocessing/GTAOPass.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/postprocessing/OutputPass.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/postprocessing/SMAAPass.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/postprocessing/Pass.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/postprocessing/ShaderPass.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/postprocessing/MaskPass.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/shaders/CopyShader.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/shaders/GTAOShader.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/shaders/PoissonDenoiseShader.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/shaders/OutputShader.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/shaders/SMAAShader.js" media="(pointer:fine)">
+<link rel="modulepreload" href="vendor/addons/math/SimplexNoise.js" media="(pointer:fine)">
 <style>
 :root{
-  /* layout: the world fills the screen; one quiet panel (right on desktop, bottom on phone) appears when called. Single dusk theme. */
+  /* layout: the world fills the screen; one quiet panel (right on desktop, bottom on phone) appears when called. Dark glass over a bright world. */
   color-scheme: dark;
   --dusk:#0d1222;
   --glass:rgba(13,17,30,.68);
@@ -48,12 +66,13 @@
 html,body{height:100%;margin:0}
 body{background:var(--dusk);color:var(--ink);font-family:var(--body);overflow:hidden}
 button{font-family:inherit}
-#stage{position:absolute;inset:0;background:linear-gradient(#1a2444 0%,#3b3f63 55%,#8f6f66 100%)}
-#gl{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#stage{position:absolute;inset:0;background:#b9b3bf url(poster.jpg) center/cover no-repeat}   /* a still of the first view, until the world itself is ready */
+#gl{display:block;width:100%;height:100%;touch-action:none;outline:none;opacity:0;transition:opacity .7s}
+#gl.on{opacity:1}
 #marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 body:not(.in) #marks{visibility:hidden}   /* no numbered markers over the entry screen */
 .mk{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;color:var(--ink);font:500 11px/1 var(--body);font-variant-numeric:tabular-nums;will-change:transform,opacity}
-.mk i{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:1px solid rgba(236,238,246,.8);background:rgba(13,17,30,.38);display:flex;align-items:center;justify-content:center;font-style:normal}
+.mk i{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:1px solid rgba(236,238,246,.85);background:rgba(13,17,30,.55);display:flex;align-items:center;justify-content:center;font-style:normal}
 .mk.sub i{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:rgba(236,238,246,.22)}
 .mk[aria-current="true"] i{border-color:var(--lamp);color:var(--lamp)}
 :focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
@@ -96,7 +115,7 @@ body:not(.in) #marks{visibility:hidden}   /* no numbered markers over the entry 
 .arrow.l{left:-6px}.arrow.r{right:-6px}
 
 /* entry screen */
-#intro{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:flex-start;padding:28px 22px;background:linear-gradient(to top,rgba(9,12,24,.92) 0%,rgba(9,12,24,.62) 45%,rgba(9,12,24,.25) 100%);transition:opacity .6s}
+#intro{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:flex-start;padding:28px 22px;background:linear-gradient(to top,rgba(14,14,26,.9) 0%,rgba(14,14,26,.55) 42%,rgba(14,14,26,.06) 100%);transition:opacity .6s}
 #intro.gone{opacity:0;pointer-events:none}
 #intro .in{max-width:34rem;display:flex;flex-direction:column;gap:12px}
 #intro h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,7vw,58px);line-height:1.05;margin:0;text-wrap:balance}
@@ -130,7 +149,7 @@ body.shot #panel,body.shot #intro,body.shot #marks,body.shot #slow{display:none!
   #intro{padding:56px 64px}
   .arrow{display:block}
 }
-@media (prefers-reduced-motion:reduce){#tip,#intro,#load .bar b{transition:none}#strip{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){#tip,#intro,#gl,#load .bar b{transition:none}#strip{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -183,9 +202,9 @@ body.shot #panel,body.shot #intro,body.shot #marks,body.shot #slow{display:none!
 </div>
 <div id="dbg" hidden></div>
 
-<script src="data.js?v=7956a0ea"></script>
-<script src="js/terrain.js?v=7956a0ea"></script>
-<script src="js/ui.js?v=7956a0ea"></script>
-<script type="module" src="js/world.js?v=7956a0ea"></script>
+<script src="data.js?v=edfd5674"></script>
+<script src="js/terrain.js?v=edfd5674"></script>
+<script src="js/ui.js?v=edfd5674"></script>
+<script type="module" src="js/world.js?v=edfd5674"></script>
 </body>
 </html>
