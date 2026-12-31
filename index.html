@@ -22,8 +22,8 @@
 {"@context":"https://schema.org","@type":"Person","name":"Taalai Kabylov","url":"https://taalaikabylov.xyz/","description":"Student engineer from Kyrgyzstan who builds things for people: a game about online recruitment, a sewage sampler for drug prevention, a home-made IEC fusor, an AR science lab for schools, a ski-slope safety app.","homeLocation":{"@type":"Country","name":"Kyrgyzstan"}}
 </script>
 <!-- two stills of the first view, wide and tall; only the one this screen shows is downloaded -->
-<link rel="preload" as="image" href="poster.jpg" fetchpriority="high" media="(min-aspect-ratio:1/1)">
-<link rel="preload" as="image" href="poster-tall.jpg" fetchpriority="high" media="(max-aspect-ratio:9999/10000)">
+<link rel="preload" as="image" href="poster.webp" fetchpriority="high" media="(min-aspect-ratio:1/1)">
+<link rel="preload" as="image" href="poster-tall.webp" fetchpriority="high" media="(max-aspect-ratio:9999/10000)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the fonts must not hold up the first screen: the page shows at once and switches to them when they arrive -->
@@ -34,9 +34,8 @@
 </script>
 <!-- the files of the 3D world, asked for at once so they are not found one after another. Not in data-saving mode: there they wait for "Explore in 3D" -->
 <script>
-(function(){ var c=navigator.connection, A="vendor/addons/", list=["vendor/three.module.min.js",A+"controls/OrbitControls.js",A+"utils/BufferGeometryUtils.js"];
+(function(){ var c=navigator.connection, A="vendor/addons/", list=["vendor/three.module.min.js",A+"controls/OrbitControls.js",A+"utils/BufferGeometryUtils.js","js/render.js?v=45b48386","js/nature.js?v=45b48386"];
 if(c&&c.saveData) return;
-if(matchMedia("(pointer:fine)").matches) "postprocessing/EffectComposer postprocessing/RenderPass postprocessing/GTAOPass postprocessing/OutputPass postprocessing/SMAAPass postprocessing/Pass postprocessing/ShaderPass postprocessing/MaskPass shaders/CopyShader shaders/GTAOShader shaders/PoissonDenoiseShader shaders/OutputShader shaders/SMAAShader math/SimplexNoise".split(" ").forEach(function(f){ list.push(A+f+".js"); });
 list.forEach(function(h){ var l=document.createElement("link"); l.rel="modulepreload"; l.href=h; document.head.appendChild(l); }); })();
 </script>
 <style>
@@ -67,8 +66,8 @@ button{font-family:inherit}
 #title:focus,#title:focus-visible{outline:none;box-shadow:none}
 
 /* the world */
-#stage{position:absolute;inset:0;overflow:hidden;background:#b9b3bf url(poster.jpg) center/cover no-repeat}   /* a still of the first view, until the world itself is ready */
-@media (max-aspect-ratio:9999/10000){#stage{background-image:url(poster-tall.jpg)}}
+#stage{position:absolute;inset:0;overflow:hidden;background:#b9b3bf url(poster.webp) center/cover no-repeat}   /* a still of the first view, until the world itself is ready */
+@media (max-aspect-ratio:9999/10000){#stage{background-image:url(poster-tall.webp)}}
 #gl{display:block;width:100%;height:100%;touch-action:none;outline-offset:-4px;opacity:0;transition:opacity .5s}
 #gl.on{opacity:1}
 #veil{position:absolute;inset:0;background:#cdbfc2;opacity:0;pointer-events:none;transition:opacity .16s linear}
@@ -313,9 +312,9 @@ body.shot main>:not(#stage),body.shot>dialog,body.shot #marks,body.shot #lines{d
 </dialog>
 <div id="dbg" hidden></div>
 
-<script src="data.js?v=13b89102"></script>
-<script src="js/terrain.js?v=13b89102"></script>
-<script src="js/marks.js?v=13b89102"></script>
-<script src="js/ui.js?v=13b89102" data-world="js/world.js?v=13b89102"></script>
+<script src="data.js?v=45b48386"></script>
+<script src="js/terrain.js?v=45b48386"></script>
+<script src="js/marks.js?v=45b48386"></script>
+<script src="js/ui.js?v=45b48386" data-world="js/world.js?v=45b48386"></script>
 </body>
 </html>

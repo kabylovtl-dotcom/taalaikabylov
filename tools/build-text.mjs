@@ -52,8 +52,8 @@ const toc = `<p class="quick"><span>${esc(U.quick)}</span>` + S.QUICK.map(id => 
 
 const put = (page, id, content) => { const re = new RegExp(`<!--build:${id}-->[\\s\\S]*?<!--/build:${id}-->`); if (!re.test(page)) throw new Error("marker build:" + id + " not found"); return page.replace(re, () => `<!--build:${id}-->${content}<!--/build:${id}-->`); };
 /* номер версии: после обновления браузер берёт новые файлы, а не старые из памяти */
-const ver = crypto.createHash("sha1").update(["data.js", "js/terrain.js", "js/terrain-worker.js", "js/marks.js", "js/ui.js", "js/world.js"].map(read).join("")).digest("hex").slice(0, 8);
-const stamp = s => s.replace(/(src|data-world)="(data\.js|js\/[\w-]+\.js)(\?v=\w+)?"/g, `$1="$2?v=${ver}"`);
+const ver = crypto.createHash("sha1").update(["data.js", "js/terrain.js", "js/terrain-worker.js", "js/marks.js", "js/ui.js", "js/render.js", "js/nature.js", "js/world.js"].map(read).join("") + fs.readdirSync(root + "tex").sort().map(f => f + fs.statSync(root + "tex/" + f).size).join("")).digest("hex").slice(0, 8);
+const stamp = s => s.replace(/"(js\/(?:render|nature)\.js)(\?v=\w+)?"/g, `"$1?v=${ver}"`).replace(/(src|data-world)="(data\.js|js\/[\w-]+\.js)(\?v=\w+)?"/g, `$1="$2?v=${ver}"`);
 
 let t = read("text.html"); for (const [k, v] of [["stops", "\n" + html + "\n"], ["toc", toc], ["intro", esc(S.INTRO.en)], ["credit", esc(S.CREDIT.en)]]) t = put(t, k, v); write("text.html", t);
 let x = read("index.html"); for (const [k, v] of [["intro", esc(S.INTRO.en)], ["credit", esc(S.CREDIT.en)]]) x = put(x, k, v); write("index.html", stamp(x));
